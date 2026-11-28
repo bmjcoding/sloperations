@@ -1,0 +1,8 @@
+[
+  {"key": "build", "name": "Build", "state": "SUCCESSFUL", "url": "https://ci.example.test/b/1",
+   "description": "ok", "dateAdded": 1764000000000},
+  {"key": "test", "name": "Tests", "state": "FAILED", "url": "https://ci.example.test/b/2",
+   "description": "3 failures", "dateAdded": 1764000000000},
+  {"key": "lint", "name": "Lint", "state": "INPROGRESS", "url": "https://ci.example.test/b/3",
+   "description": "", "dateAdded": 1764000000000}
+]

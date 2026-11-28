@@ -1,0 +1,12 @@
+{"fromHash": "2f55a1a1d9b5e3b8c3a7b0c3f1c9d0e8a7b6c5d4", "toHash": "8d51122def5632836d1cb1026e879069e10a1e13",
+ "contextLines": 10, "whitespace": "SHOW",
+ "diffs": [{"source": {"components": ["src", "submit.ts"], "name": "submit.ts", "toString": "src/submit.ts"},
+            "destination": {"components": ["src", "submit.ts"], "name": "submit.ts", "toString": "src/submit.ts"},
+            "hunks": [{"sourceLine": 9, "sourceSpan": 4, "destinationLine": 9, "destinationSpan": 5,
+                       "segments": [
+                         {"type": "CONTEXT", "lines": [{"source": 9, "destination": 9, "line": "a"}, {"source": 10, "destination": 10, "line": "b"}]},
+                         {"type": "REMOVED", "lines": [{"source": 11, "destination": 11, "line": "old"}]},
+                         {"type": "ADDED", "lines": [{"source": 12, "destination": 11, "line": "new"}, {"source": 12, "destination": 12, "line": "new2"}]},
+                         {"type": "CONTEXT", "lines": [{"source": 12, "destination": 13, "line": "c"}]}],
+                       "truncated": false}],
+            "truncated": false}]}

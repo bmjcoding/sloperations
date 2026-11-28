@@ -1,0 +1,14 @@
+[
+  {"id": 4, "head_sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e", "name": "build", "status": "completed",
+   "conclusion": "success", "html_url": "https://github.com/octo/widgets/runs/4",
+   "details_url": "https://ci.example.test/runs/4", "app": {"id": 1, "slug": "approved-ci"}},
+  {"id": 5, "head_sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e", "name": "test", "status": "completed",
+   "conclusion": "failure", "html_url": "https://github.com/octo/widgets/runs/5",
+   "details_url": "https://ci.example.test/runs/5", "app": {"id": 1, "slug": "approved-ci"}},
+  {"id": 6, "head_sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e", "name": "lint", "status": "in_progress",
+   "conclusion": null, "html_url": "https://github.com/octo/widgets/runs/6",
+   "details_url": null, "app": {"id": 1, "slug": "approved-ci"}},
+  {"id": 7, "head_sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e", "name": "docs", "status": "completed",
+   "conclusion": "skipped", "html_url": "https://github.com/octo/widgets/runs/7",
+   "details_url": null, "app": {"id": 1, "slug": "approved-ci"}}
+]

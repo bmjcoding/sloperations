@@ -1,0 +1,16 @@
+{
+  "id": 7, "version": 3, "title": "Retry submissions safely", "description": "Untrusted.",
+  "state": "OPEN", "open": true, "closed": false, "draft": false, "locked": false,
+  "fromRef": {"id": "refs/heads/topic", "displayId": "topic", "type": "BRANCH",
+              "latestCommit": "8d51122def5632836d1cb1026e879069e10a1e13",
+              "repository": {"id": 11, "slug": "job-runner", "project": {"id": 1, "key": "DEMO"}}},
+  "toRef": {"id": "refs/heads/main", "displayId": "main", "type": "BRANCH",
+            "latestCommit": "2f55a1a1d9b5e3b8c3a7b0c3f1c9d0e8a7b6c5d4",
+            "repository": {"id": 11, "slug": "job-runner", "project": {"id": 1, "key": "DEMO"}}},
+  "author": {"user": {"id": 100, "name": "author", "slug": "author"}, "role": "AUTHOR", "approved": false, "status": "UNAPPROVED"},
+  "reviewers": [{"user": {"id": 200, "name": "reviewer", "slug": "reviewer"}, "role": "REVIEWER",
+                 "approved": false, "status": "NEEDS_WORK",
+                 "lastReviewedCommit": "8d51122def5632836d1cb1026e879069e10a1e13"}],
+  "participants": [],
+  "links": {"self": [{"href": "https://git.example.test/projects/DEMO/repos/job-runner/pull-requests/7"}]}
+}

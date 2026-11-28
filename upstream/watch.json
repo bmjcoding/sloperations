@@ -106,5 +106,128 @@
       "skills/in-progress/writing-beats",
       "skills/in-progress/writing-shape"
     ]
+  },
+  {
+    "name": "debugging-pocock",
+    "repo": "mattpocock/skills",
+    "branch": "main",
+    "pin": "bbadaa631c37af594e5a05c9cefacd9956136b18",
+    "local": "skills/debugging",
+    "paths": [
+      "skills/engineering/diagnosing-bugs"
+    ]
+  },
+  {
+    "name": "debugging-pstack",
+    "repo": "cursor/plugins",
+    "branch": "main",
+    "pin": "b7b93c36be9bcc36a74db438e0fd385d660bc559",
+    "local": "skills/debugging",
+    "paths": [
+      "pstack/skills/principle-attack-the-premise",
+      "pstack/skills/principle-fix-root-causes",
+      "pstack/skills/benchmark-checklist",
+      "pstack/skills/poteto-mode/playbooks/bug-fix.md",
+      "pstack/skills/poteto-mode/playbooks/hillclimb.md",
+      "pstack/automations/benny/skills/reproduce-and-fix-issues/references/verify-existing-fix.md"
+    ]
+  },
+  {
+    "name": "planning-pocock",
+    "repo": "mattpocock/skills",
+    "branch": "main",
+    "pin": "bbadaa631c37af594e5a05c9cefacd9956136b18",
+    "local": "skills/planning",
+    "paths": [
+      "skills/engineering/wayfinder",
+      "skills/engineering/to-spec",
+      "skills/engineering/prototype",
+      "skills/engineering/to-tickets",
+      "skills/engineering/setup-matt-pocock-skills/issue-tracker-local.md"
+    ]
+  },
+  {
+    "name": "planning-pstack",
+    "repo": "cursor/plugins",
+    "branch": "main",
+    "pin": "b7b93c36be9bcc36a74db438e0fd385d660bc559",
+    "local": "skills/planning",
+    "paths": [
+      "pstack/skills/show-me-your-work"
+    ]
+  },
+  {
+    "name": "diff-review-pocock",
+    "repo": "mattpocock/skills",
+    "branch": "main",
+    "pin": "bbadaa631c37af594e5a05c9cefacd9956136b18",
+    "local": "skills/diff-review",
+    "paths": [
+      "skills/engineering/code-review"
+    ]
+  },
+  {
+    "name": "diff-review-cursor",
+    "repo": "cursor/plugins",
+    "branch": "main",
+    "pin": "b7b93c36be9bcc36a74db438e0fd385d660bc559",
+    "local": "skills/diff-review",
+    "paths": [
+      "pstack/skills/interrogate",
+      "pstack/skills/blast-radius",
+      "cursor-team-kit/skills/verify-this",
+      "cursor-team-kit/skills/review-and-ship"
+    ]
+  },
+  {
+    "name": "diff-review-tstack",
+    "repo": "t3dotgg/tstack",
+    "branch": "main",
+    "pin": "11e37a74d0a6868c121cd0910ab2b3bd9873b92a",
+    "local": "skills/diff-review",
+    "paths": [
+      "skills/sol-loop",
+      "skills/leaving-pr-comments"
+    ]
+  },
+  {
+    "name": "diff-review-anthropic",
+    "repo": "anthropics/claude-code-security-review",
+    "branch": "main",
+    "pin": "0c6a49f1fa56a1d472575da86a94dbc1edb78eda",
+    "local": "skills/diff-review",
+    "paths": [
+      ".claude/commands/security-review.md",
+      "claudecode/findings_filter.py",
+      "claudecode/prompts.py",
+      "scripts/comment-pr-findings.js"
+    ]
+  },
+  {
+    "name": "watch-tstack",
+    "repo": "t3dotgg/tstack",
+    "branch": "main",
+    "pin": "11e37a74d0a6868c121cd0910ab2b3bd9873b92a",
+    "local": "skills/watch",
+    "paths": [
+      "skills/babysit-pr",
+      "skills/full-stop",
+      "skills/sol-loop"
+    ]
+  },
+  {
+    "name": "watch-cursor",
+    "repo": "cursor/plugins",
+    "branch": "main",
+    "pin": "b7b93c36be9bcc36a74db438e0fd385d660bc559",
+    "local": "skills/watch",
+    "paths": [
+      "pstack/skills/poteto-mode/playbooks/babysit.md",
+      "pstack/skills/poteto-mode/references/bugbot-triage.md",
+      "cursor-team-kit/skills/get-pr-comments",
+      "cursor-team-kit/skills/loop-on-ci",
+      "cursor-team-kit/skills/fix-ci",
+      "cursor-team-kit/skills/verify-this"
+    ]
   }
 ]

@@ -1,0 +1,24 @@
+#!/bin/sh
+# Run prctl.py on Python 3.14 or later in isolated mode: -I keeps the current directory, the
+# user's site-packages and PYTHON* variables out of the interpreter; -B writes no bytecode.
+# Set PRCTL_PYTHON to choose the interpreter.
+script=$0
+while [ -h "$script" ]; do
+  link=$(readlink "$script")
+  case $link in /*) script=$link ;; *) script=$(dirname -- "$script")/$link ;; esac
+done
+here=$(CDPATH='' cd -P -- "$(dirname -- "$script")" && pwd -P) || exit 2
+run() {
+  py=$1; shift
+  "$py" -I -c 'import sys; sys.exit(sys.version_info < (3, 14))' 2>/dev/null &&
+    exec "$py" -I -B "$here/prctl.py" "$@"
+}
+if [ -n "${PRCTL_PYTHON:-}" ]; then
+  run "$PRCTL_PYTHON" "$@"
+else
+  for py in python3 python3.15 python3.14; do
+    command -v "$py" >/dev/null 2>&1 && run "$py" "$@"
+  done
+fi
+echo '{"v":1,"error":{"code":"python_missing","message":"prctl needs Python 3.14 or later; set PRCTL_PYTHON","retry_after_seconds":null}}'
+exit 2

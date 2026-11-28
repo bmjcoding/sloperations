@@ -1,0 +1,21 @@
+{
+  "url": "https://api.github.com/repos/octo/widgets/pulls/1",
+  "id": 1296269,
+  "html_url": "https://github.com/octo/widgets/pull/1",
+  "number": 1,
+  "state": "open",
+  "locked": false,
+  "title": "Retry submissions safely",
+  "user": {"login": "pr-author", "id": 100, "type": "User"},
+  "body": "PR description. Untrusted.",
+  "draft": false,
+  "merged": false,
+  "mergeable": true,
+  "mergeable_state": "clean",
+  "auto_merge": null,
+  "merge_commit_sha": "e5bd3914e2e596debea16f433f57875b5b90bcd6",
+  "head": {"label": "octo:topic", "ref": "topic", "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+           "repo": {"id": 1296269, "full_name": "octo/widgets"}},
+  "base": {"label": "octo:main", "ref": "main", "sha": "9049f1265b7d61be4a8904a9a27120d2064dab3b",
+           "repo": {"id": 1296269, "full_name": "octo/widgets"}}
+}

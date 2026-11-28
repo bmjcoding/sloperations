@@ -1,0 +1,8 @@
+[
+  {"id": 501, "user": {"login": "reviewer", "id": 200}, "body": "Two problems, see inline.",
+   "state": "CHANGES_REQUESTED", "commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+   "html_url": "https://github.com/octo/widgets/pull/1#pullrequestreview-501", "submitted_at": "2026-11-02T10:01:30Z"},
+  {"id": 502, "user": {"login": "pr-author", "id": 100}, "body": "", "state": "COMMENTED",
+   "commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+   "html_url": "https://github.com/octo/widgets/pull/1#pullrequestreview-502", "submitted_at": "2026-11-02T10:02:00Z"}
+]

@@ -279,5 +279,56 @@
       "cursor-team-kit/skills/fix-ci",
       "cursor-team-kit/skills/verify-this"
     ]
+  },
+  {
+    "name": "security-audit-cloudflare",
+    "repo": "cloudflare/security-audit-skill",
+    "branch": "main",
+    "pin": "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8",
+    "local": "skills/security-audit",
+    "paths": [
+      "skills/security-audit",
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "security-audit-anthropic",
+    "repo": "anthropics/claude-code-security-review",
+    "branch": "main",
+    "pin": "0c6a49f1fa56a1d472575da86a94dbc1edb78eda",
+    "local": "skills/security-audit",
+    "paths": [
+      ".claude/commands/security-review.md",
+      "claudecode/prompts.py",
+      "claudecode/findings_filter.py",
+      "LICENSE"
+    ]
+  },
+  {
+    "name": "security-audit-skillspector",
+    "repo": "NVIDIA/SkillSpector",
+    "branch": "main",
+    "pin": "636e4293e81c1e49b6730e011e2cdbc1029bd93a",
+    "local": "skills/security-audit",
+    "paths": [
+      "skills/skill-inspector",
+      "README.md",
+      "LICENSE",
+      "src/skillspector/cli.py",
+      "src/skillspector/nodes/analyzers/osv_client.py"
+    ]
+  },
+  {
+    "name": "security-audit-strix",
+    "repo": "usestrix/strix",
+    "branch": "main",
+    "pin": "aa66dc203809235d11a3d117a9f8d524a1d741ee",
+    "local": "skills/security-audit",
+    "paths": [
+      "strix/skills/analysis/counterevidence.md",
+      "strix/skills/analysis/source_aware_discovery.md",
+      "strix/skills/analysis/severity_calibration.md",
+      "LICENSE"
+    ]
   }
 ]

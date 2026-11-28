@@ -53,6 +53,11 @@ copy those two together.
   verified, push, reply with evidence, and stop at bounded limits or when a
   person must act. It calls `prctl` from
   `diff-review`, so install both, and bundles `scripts/pr-wait` for polling.
+- [`skills/security-audit`](skills/security-audit/SKILL.md): audit code you own for security
+  vulnerabilities from source, answer a focused security question, or vet a third-party skill before
+  installing or importing it, with a coverage ledger, challenged candidates and named proof gaps.
+  Scanners such as Semgrep and Gitleaks are optional and run only if installed, offline, with local
+  rules and data.
 
 ## Install and update
 
@@ -88,9 +93,11 @@ don't read this machine's `~/.claude/skills`; commit the skills a repository nee
 Customize, then Skills.
 
 Claude Code ships a bundled `code-review` skill that overlaps with `diff-review` on prompts like
-"review this PR" and bypasses `prctl`'s guards. Turn the bundled skill off by adding or merging
-`{"skillOverrides": {"code-review": "off"}}` in `~/.claude/settings.json`, or `.claude/settings.json`
-for one repository, or invoke `diff-review` by name.
+"review this PR" and bypasses `prctl`'s guards, and a built-in `/security-review` command that
+reviews a branch's pending changes and overlaps with `diff-review` and `security-audit`. Turn them
+off by adding or merging `{"skillOverrides": {"code-review": "off", "security-review": "off"}}` in
+`~/.claude/settings.json`, or `.claude/settings.json` for one repository, or invoke `diff-review`
+by name for pending changes and `security-audit` by name for a repository or subsystem.
 
 Nothing in a skill folder needs network access to an upstream repository.
 slop-cleanup's checker also needs `npm ci` once, from the npm registry or a mirror

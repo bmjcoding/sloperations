@@ -118,7 +118,8 @@ repository's checks. Set `SSL_CERT_FILE` for a private CA. The full contract is 
 
 [AI code review research](research/README.md) covers review platforms, a reference
 service design for Bitbucket Data Center, Amazon EKS, and Amazon Bedrock, and
-example review policy and result formats.
+example review policy and result formats. [Skill source surveys](research/skill-sources/README.md)
+record the upstream skills this set adapts, with each one's license and verdict.
 
 ## Following upstream
 

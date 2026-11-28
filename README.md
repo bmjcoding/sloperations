@@ -132,8 +132,9 @@ record the upstream skills this set adapts, with each one's license and verdict.
 
 Every skill except slop-cleanup is a hand-maintained rewrite of upstream skills;
 slop-cleanup is original apart from one adapted section in `references/gates.md`.
-Each skill's bundled license notice (`LICENSE` or `LICENSE.txt`) holds its
-upstream license notices.
+The repository is MIT licensed, Copyright (c) 2026 SRA Syndicate LLC; see [`LICENSE`](LICENSE).
+Each skill's bundled `LICENSE` or `LICENSE.txt` carries that grant and the notices of the upstream
+material it adapts, so a skill folder copied on its own keeps both.
 [`upstream/watch.json`](upstream/watch.json) records the upstream paths each skill
 draws from and the commit they were last reviewed at.
 [`upstream/watch.sh`](upstream/watch.sh) compares those paths with the upstream

@@ -89,9 +89,11 @@ class Client:  # JSON over HTTP to one origin; follows no redirect and sends not
             raise Fail(4, "credential_missing", f"{token_var} is not set")
         if not self.token.isascii() or any(c <= " " or c == "\x7f" for c in self.token):
             raise Fail(4, "invalid_credential", f"{token_var} contains invalid characters")
+        if not (tls := ssl.create_default_context()).get_ca_certs() and os.path.isfile("/etc/ssl/cert.pem"):
+            tls.load_verify_locations("/etc/ssl/cert.pem")  # a Python with no CA bundle, as python.org's on macOS
         self.opener = urllib.request.OpenerDirector()  # no redirect or error handlers, on purpose
         for handler in (urllib.request.ProxyHandler({} if loopback(host) else None), urllib.request.HTTPHandler(),
-                        urllib.request.HTTPSHandler(context=ssl.create_default_context())):
+                        urllib.request.HTTPSHandler(context=tls)):
             self.opener.add_handler(handler)
 
     def call(self, method, url, body=None, write=False, rejected="rejected"):

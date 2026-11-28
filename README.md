@@ -123,8 +123,9 @@ record the upstream skills this set adapts, with each one's license and verdict.
 
 ## Following upstream
 
-Every skill except slop-cleanup is a hand-maintained rewrite of upstream skills.
-Each adapted skill's bundled license notice (`LICENSE` or `LICENSE.txt`) holds its
+Every skill except slop-cleanup is a hand-maintained rewrite of upstream skills;
+slop-cleanup is original apart from one adapted section in `references/gates.md`.
+Each skill's bundled license notice (`LICENSE` or `LICENSE.txt`) holds its
 upstream license notices.
 [`upstream/watch.json`](upstream/watch.json) records the upstream paths each skill
 draws from and the commit they were last reviewed at.

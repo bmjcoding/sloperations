@@ -22,7 +22,8 @@ this order:
 
 - a failing test at a seam that reaches the bug, using `test-audit` when writing it;
 - an HTTP request, CLI call or headless browser script with a fixture input, checked against
-  known-good output;
+  known-good output, using `test-audit`'s real-app recipe when the symptom shows only in the
+  running app;
 - a replay of a captured request, payload or event log through the code path;
 - a throwaway script that runs the smallest part of the system that shows the bug;
 - a seeded fuzz or stress loop, for output that is only sometimes wrong;
@@ -74,19 +75,21 @@ are. If the evidence contradicts it, look for what the failures share that it di
 1. Write the failing regression test first, using `test-audit`, before editing production code,
    then make the smallest change the evidence supports. If no seam reaches the real bug pattern,
    report that as a finding rather than adding a shallow test.
-2. With the same inputs and environment, reproduce the symptom twice on the baseline, then see the
-   expected state twice on the patched build; step 1's runs count as the baseline when inputs and
-   environment are unchanged. The result must come from running code, not a compile or a passing
-   unit test. Rerun the original, unshrunk reproduction. For a flaky bug, run the patched build
-   enough times that the recorded failure rate would almost surely have shown a failure, and report
-   both counts.
+2. With the same inputs, environment and freshly reset state before each run, reproduce the symptom
+   twice on the baseline, then see the expected state twice on the patched build; step 1's runs
+   count as the baseline only when inputs, environment and reset state match. The result must come
+   from running code, not a compile or a passing unit test; when the symptom shows only in the
+   running app, drive it with `test-audit`'s real-app recipe. Rerun the original, unshrunk
+   reproduction. For a flaky bug, run the patched build enough times that the recorded failure rate
+   would almost surely have shown a failure, and report both counts.
 3. Report **confirmed** only when both halves hold, **not fixed** when the symptom survives the
    patch, and **inconclusive** when the baseline does not reproduce twice, the patch cannot run or
    the evidence does not show the deciding state.
 4. Remove temporary logs and scripts until `git grep -n --untracked -F '<prefix>'` prints nothing.
 
-To check one named fix or performance claim in someone else's pull request or commit, use its
-base branch or parent commit as the baseline for items 2 and 3. Do not edit or patch it.
+To check one named fix or performance claim in someone else's pull request or commit, pin both
+revisions and shared inputs, run each in its own checkout without touching the user's working tree,
+and use the base branch or parent commit as the baseline for items 2 and 3. Do not edit or patch it.
 
 Report what was broken, the root cause, the fix and the confirmation, with the failing and passing
 output.

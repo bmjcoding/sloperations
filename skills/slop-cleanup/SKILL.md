@@ -1,6 +1,7 @@
 ---
 name: slop-cleanup
 description: "Clean up agent-written debt across code, tests, comments, docs, schema, logs, package manifests and Dockerfiles: frame, baseline, scan into a ledger, gate first, fix behavior-neutral batches, escalate, verify. Use for a repository-wide cleanup or a subsystem sweep."
+license: MIT. LICENSE has complete terms
 ---
 
 # Slop cleanup
@@ -15,8 +16,7 @@ defaults 3.15, 26 and 19; every tool at its latest stable release, pinned. Compo
 - `codebase-design`: the deletion test and seams for fragmented or shallow modules.
 - `domain-modeling`: canonical facts and the glossary (`CONTEXT.md`) for naming, redundant columns
   and log field names.
-- `codebase-design` architecture review: structural candidates. The cleanup reports them and does not
-  fix them.
+- `codebase-design` architecture review: structural candidates, which the cleanup reports and never fixes.
 
 References: [evidence](references/evidence.md) · [data model](references/data-model.md) ·
 [logging](references/logging.md) · [gates](references/gates.md) · [lead's brief](references/lead-brief.md) ·
@@ -57,8 +57,10 @@ Merges are the owner's.
    here until a quiet point.
 5. **Gates first.** At the quiet point, commit the lint rules, `log-contract.json`, the lockfiles,
    `gate.sh`, and the finding-fingerprinted baselines (`slop-check baseline --write`, inline
-   suppressions included), before any cleanup edit. That gate commit is the protected snapshot for this run;
-   the owner approves its policy set as a whole. They guard this branch until they merge.
+   suppressions included), before any cleanup edit. A recurring mistake follows the
+   [enforcement ladder](references/gates.md#stopping-a-repeated-mistake), with any executable check
+   landing here, proven on a planted past instance. That gate commit is the protected snapshot for
+   this run; the owner approves its policy set as a whole. They guard this branch until they merge.
 6. **Fix in owner batches.** One commit per concern, one PR per lane or subsystem, behavior-neutral.
    - Delegates run typecheck, lint and only the tests covering their batch, one heavy run at a time
      ([runner rules](references/lead-brief.md#running-long-jobs)). After a fix, `slop-check check

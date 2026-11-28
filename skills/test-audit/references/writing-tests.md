@@ -13,12 +13,10 @@ I/O fixtures and independent expected values. Prefer focused integration tests
 and independent unit contracts over mocked internal decisions or whole-product
 boots. Name the credible regression and what the test cannot prove.
 
-Work in vertical slices: failing behavior, coherent repair, passing proof.
-Regressions must fail on the original defect, not fixture setup; report unavailable
-baseline proof. Refactor under green tests and preserve distinct contracts when
-consolidating coverage. Use synthetic content and keep credentials out of captures.
+Refactor under green tests and preserve distinct contracts when consolidating
+coverage. Use synthetic content and keep credentials out of captures.
 
-Apply the [test value gate](../SKILL.md)
+Apply the [test value gate](../SKILL.md#authoring-gate)
 and [proof policy](testing-policy.md#proof-policy).
 For requests, paid calls, recovery, defaults, or performance claims, read the
 [scenario contracts](boundary-scenarios.md#scenario-contracts) before

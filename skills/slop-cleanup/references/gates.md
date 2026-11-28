@@ -5,12 +5,35 @@ finding-fingerprinted baseline and burn down one rule or subsystem at a time. A 
 only after a labeled sample on the target stack shows fewer than 10% "not useful" hits; above that it
 is narrowed, made a warning, or removed.
 
-**Where a new rule goes,** in the first form that fits:
+## Stopping a repeated mistake
 
-1. A maintained linter catches it: ship its config as a template and read its report.
-2. It is a fact about which files exist, or one line of a file: a `[files]` entry in `cleanup.toml`.
-3. It is a tool's own pass or fail with no backlog (a lock in sync, a frozen install): a step in `gate.sh`.
-4. It needs a new parser in the checker: leave it out.
+A mistake recurs when two distinct incidents of the same fault appear in the ledger, or in reverts
+or review comments already in view; corroborating records of one incident count once. Read existing
+checks and CI first. An existing unwired or broken check is the fix. Otherwise pick the first level
+that works:
+
+1. **Architecture.** One owner and one supported way, enforced seams through `codebase-design`, and
+   one source of truth instead of hand-synced lists.
+2. **Types** under which the bad state does not compile.
+3. **An executable check** whose error names the fix, in the first form that fits: a rule in a
+   maintained linter's config with its report read through `[baseline.reports]`, a `[files]` entry
+   in `cleanup.toml` for file presence or one required or denied line, or a `gate.sh` step for a
+   tool's own pass or fail with no backlog such as a lock in sync or a frozen install. Leave out
+   checks needing a new parser in `slop-check`. Behavior tests go through `test-audit`.
+4. **Guidance** in agent instructions, only for judgment calls no check can make. A mistake that
+   recurs despite guidance moves up a level.
+
+Only level 3 checks and level 4 guidance land in the phase 5 gate commit. Level 1 structural changes
+escalate in phase 7 via `codebase-design`; level 2 type changes land as a phase 6 batch if
+behavior-neutral or escalate in phase 7. Until a level 1 or 2 change lands, the gate commit carries
+the first level 3 or 4 form that works. Prove each new level 3 check on a planted past instance,
+baseline unchanged: clean for a pass, the fault planted for a failure naming the rule, removed for a
+pass. Refresh a linter's report and exit status before every run, shrink included; if the baseline
+already holds the fault, clean the input and run `check --shrink` once in the disposable copy first.
+Plant in a throwaway file as in `codebase-design`'s *Enforcing a seam* when the rule scans new
+files, or edit or remove the actual input in a disposable copy when the rule reads an existing file
+or lockfile. A heuristic rule still needs the labeled sample above, under 10% "not useful" hits,
+before it blocks. Prove a level 2 type change with a construction that fails to compile.
 
 ## Floors and templates
 
@@ -134,9 +157,9 @@ Accepting weakening takes the owner's signed approval.
 1. **Get the checker.** Use the skill's own `scripts/slop-check`, or vendor `scripts/` (without
    `node_modules`) into the repository, list it under `vendor_payloads` and in the linters' excludes,
    and refresh it whole, never edited in place. Run it once; if it prints an `npm ci` command, run that.
-2. **Frame.** Copy `cleanup.toml` and the template folders the repository's stacks need, and fill them
-   in: every root, the frontend's entry points in `knip.json`, every schema file, and every config a tool
-   reads as a policy path.
+2. **Frame.** Copy the skill's `LICENSE` with anything you copy from it, then `cleanup.toml` and the
+   template folders the repository's stacks need, and fill them in: every root, the frontend's entry
+   points in `knip.json`, every schema file, and every config a tool reads as a policy path.
 3. Add `.slop/reports/` to `.gitignore`; run `baseline --write` once and commit `.slop/baseline/`.
 4. Put `test-audit`'s authoring gate in the agent instructions (`AGENTS.md`).
 5. Copy `gate.sh`, delete the lines for tools the repository does not use, and run it as a required CI

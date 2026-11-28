@@ -3,7 +3,7 @@
     "name": "test-audit",
     "repo": "openclaw/openclaw",
     "branch": "main",
-    "pin": "c5ef395ba7204c83240074b584e97f550a3aab7d",
+    "pin": "cecb21bd58a0db95710242e5e487264fc86eaa73",
     "local": "skills/test-audit",
     "paths": [
       ".agents/skills/test-audit",
@@ -11,6 +11,56 @@
       "docs/help/testing/writing-tests.md",
       "docs/help/testing/boundary-scenarios.md",
       "docs/help/testing/fixtures.md"
+    ]
+  },
+  {
+    "name": "test-audit-pocock",
+    "repo": "mattpocock/skills",
+    "branch": "main",
+    "pin": "bbadaa631c37af594e5a05c9cefacd9956136b18",
+    "local": "skills/test-audit",
+    "paths": [
+      "skills/engineering/tdd"
+    ]
+  },
+  {
+    "name": "test-audit-caldo",
+    "repo": "caldoai/skills",
+    "branch": "main",
+    "pin": "d5b68dace378219890d821adb3685538e2c69b04",
+    "local": "skills/test-audit",
+    "paths": [
+      "skills/prune-tests"
+    ]
+  },
+  {
+    "name": "test-audit-pstack",
+    "repo": "cursor/plugins",
+    "branch": "main",
+    "pin": "b7b93c36be9bcc36a74db438e0fd385d660bc559",
+    "local": "skills/test-audit",
+    "paths": [
+      "pstack/skills/create-verification-skill"
+    ]
+  },
+  {
+    "name": "slop-cleanup-pocock",
+    "repo": "mattpocock/skills",
+    "branch": "main",
+    "pin": "bbadaa631c37af594e5a05c9cefacd9956136b18",
+    "local": "skills/slop-cleanup",
+    "paths": [
+      "skills/engineering/retro"
+    ]
+  },
+  {
+    "name": "slop-cleanup-pstack",
+    "repo": "cursor/plugins",
+    "branch": "main",
+    "pin": "b7b93c36be9bcc36a74db438e0fd385d660bc559",
+    "local": "skills/slop-cleanup",
+    "paths": [
+      "pstack/skills/correct"
     ]
   },
   {

@@ -10,17 +10,14 @@ read_when:
 
 Use focused integration tests through production owners with fixed external I/O
 fixtures. Keep independent unit contracts. Apply the
-[test value gate](../SKILL.md)
+[test value gate](../SKILL.md#authoring-gate)
 and [proof policy](testing-policy.md#proof-policy).
 
 - Name the caller-visible contract, credible regression, and proof limits. Use
   independent expected values and the caller's interface. Exact bytes, storage,
   call counts, and ordering belong when they protect storage, billing, delivery,
   or protocol contracts.
-- Work in vertical slices: failing behavior, coherent repair, passing proof.
-  A regression must fail on the original defect, not fixture setup; report
-  unavailable baseline proof. Refactor under green tests; check distinct
-  contracts before replacing redundant tests.
+- Refactor under green tests; check distinct contracts before replacing redundant tests.
 - Capture final serialized requests and resolved routing after real assembly:
   instructions, tools/order, input prefix, parameters, cache identity, endpoint,
   and auth mode. Warm-prefix reuse shares one preparation owner; document

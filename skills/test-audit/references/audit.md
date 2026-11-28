@@ -5,31 +5,30 @@
 
 ## Junk patterns
 
-Reject new matches unless [retention bar](#retention-bar) identifies independent
-contract. Audit existing matches:
+A valid test depends on intended behavior. It changes only when that behavior
+changes and fails only when it regresses. Reject new matches unless the
+[retention bar](../SKILL.md#retention-bar) identifies an independent contract.
+Audit existing matches, first by what the test depends on:
 
-- Assertion-free probes, self-comparisons, identity copiers, subject-generated
-  expected values.
-- Copied inventories/manifests/export lists; exact source/import/string greps.
-- Private predicate/call-shape tests duplicating boundary proof; repeated
-  invocations/provider-local replays of shared helpers.
+- **The past:** asserts removed code, files or paths stay gone when restoring them
+  changes no supported behavior; keep a required-absence test until a named replacement catches it.
+- **Nothing:** no code change fails it. Assertion-free probes, self-comparisons,
+  identity copiers, mocks implementing asserted behavior, and guarantees the
+  browser, runtime or type checker already makes, such as a `<button>` rendering,
+  a click firing or a typed field holding its type.
+- **The implementation:** subject-generated expected values; private state,
+  predicate, call-shape or call-order tests duplicating boundary proof; copied
+  inventories/manifests/export lists; exact source/import/string greps.
+- Repeated invocations/provider-local replays of shared helpers.
 - Test-only exports/globals/wrappers; production paths called only by tests.
-- Mocks implementing asserted behavior or pretending distinct APIs match.
+- Mocks pretending distinct APIs match.
 - Fixtures supplying receipts, admission, callback ordering owner should produce;
   persistence asserted against store path never writes.
 - Capability flags asserted instead of promised delivery/acknowledgement.
 - Negative controls passing on unrelated guard or unreachable rejection.
 - Names promising behavior inputs/assertions never exercise.
 
-## Retention bar
-
-- Keep independent public API, SDK, protocol, config, migration, storage,
-  security, platform, default, prompt-byte, generated cross-language, package,
-  release, architecture contracts. Keep observable ordering + credible regressions.
-- Source inspection valid when cheapest independent guard of user-facing key,
-  byte, path, and survives identifier-only refactoring.
-- Static/slow ≠ deletion reason. Baseline failure may be product bug:
-  reproduce + repair owner; never delete test for it.
+Rewrite a match against caller-visible behavior when no independent owner guards it.
 
 ## Candidate evidence
 

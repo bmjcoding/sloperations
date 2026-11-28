@@ -22,17 +22,22 @@ Before adding test, answer:
 4. Export, flag, wrapper, injection hook with no production caller needed?
    Move proof to real boundary instead.
 
-- Use [boundary and cost guide](references/writing-tests.md).
-- Regressions must fail pre-fix for intended reason, pass after repair; report
-  unavailable baseline proof.
+- Use [boundary and cost guide](references/writing-tests.md), or
+  [real-app proof](references/real-app.md) when only the running app proves it.
+- When building test-first by request or repo policy, work one slice at a time.
+  Write one failing test, add only the code that passes it, and use the result
+  to choose the next slice. Never write a batch of tests ahead of the code.
+- Regressions must fail before the fix for the intended reason, not fixture
+  setup, and pass after repair; report unavailable baseline proof.
 - One owner regression covers bug; never replay at every crossed layer.
 - Behavior-preserving refactors should not break test.
 
 ## Junk patterns
 
-- Reject self-comparisons, copied inventories, source greps,
-  implementation/call-shape assertions, duplicate contracts, test-only seams,
-  subject-generated expected values, mocks supplying asserted behavior.
+- Unless the retention bar keeps them, reject duplicate contracts, test-only seams,
+  and tests depending on the past, nothing or implementation: removed-code checks,
+  self-comparisons, platform guarantees, mocks supplying asserted behavior,
+  subject-generated expected values, call shape, source greps and copied inventories.
 - Fixtures must not fabricate owner receipts/order or claim persistence path
   never writes.
 - Negative controls must fail at intended guard; names must match exercised behavior.
@@ -40,12 +45,13 @@ Before adding test, answer:
 
 ## Retention bar
 
-- Keep independent API, SDK, protocol, config, migration, storage, security,
-  platform, default, prompt-byte, generated-language, package, release,
-  architecture, observable-ordering contracts. Static/slow ≠ disposable.
-- Source inspection must survive identifier-only refactors and guard independent
-  user-facing contract.
-- Baseline failures may be bugs to repair, not tests to delete.
+- Keep independent API, SDK, protocol, config, migration, storage, security, platform,
+  default, prompt-byte, generated-language, package, release, architecture and
+  observable-ordering contracts, plus credible regressions. Static/slow ≠ disposable.
+- Source inspection must be the cheapest independent guard of a user-facing key,
+  byte or path, and survive identifier-only refactors.
+- Baseline failures may be product bugs. Reproduce and repair the owner; never
+  delete the test for them.
 
 ## Scripts
 
@@ -75,3 +81,4 @@ Before adding test, answer:
 - [references/fixtures.md](references/fixtures.md): temporary directories, module mocks, database cleanup, background workers, subprocess fixtures.
 - [references/testing-policy.md](references/testing-policy.md): proof policy and test failure policy.
 - [references/tooling.md](references/tooling.md): `scripts/test-audit` commands, options, exit codes.
+- [references/real-app.md](references/real-app.md): read when proof must come from the running app, such as a UI, CLI session or service.

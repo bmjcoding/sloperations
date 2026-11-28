@@ -9,9 +9,11 @@ import path from 'node:path';
 import { describe, test } from 'node:test';
 import { catalogFile, fixture, REPO_ROOT, SCRIPTS, tempDir } from './helpers.mjs';
 
-export const PINS = { oxlint: '1.95.0', 'oxlint-tsgolint': '7.0.2008', typescript: '7.0.2', '@types/node': '26.6.10', 'eslint-plugin-jsdoc': '65.5.5', eslint: '10.15.0',
-  ruff: '0.17.6', pyright: '1.1.414', pydoclint: '0.12.0', deptry: '0.25.1' };
+// The template pins (templates/node/package.json and templates/python/pyproject.toml), read from the templates themselves.
 const TEMPLATES = path.join(REPO_ROOT, 'skills', 'slop-cleanup', 'templates');
+const NODE_PINS = JSON.parse(fs.readFileSync(path.join(TEMPLATES, 'node', 'package.json'), 'utf8')).devDependencies;
+const PY_PINS = Object.fromEntries([...fs.readFileSync(path.join(TEMPLATES, 'python', 'pyproject.toml'), 'utf8').matchAll(/"([\w-]+)==([\d.]+)"/g)].map((m) => [m[1], m[2]]));
+export const PINS = { ...NODE_PINS, ...PY_PINS, react: '19.3.1', '@types/react': '19.3.3' };
 const have = (bin) => spawnSync('sh', ['-c', `command -v ${bin}`]).status === 0;
 const skip = process.env.SLOP_CHECK_TOOLCHAINS !== '1' ? 'set SLOP_CHECK_TOOLCHAINS=1 to run the pinned lint tools' : false;
 const sh = (cmd, args, cwd) => spawnSync(cmd, args, { cwd, encoding: 'utf8', timeout: 600000, maxBuffer: 1 << 26 });
@@ -103,12 +105,12 @@ export const TS = {
     ''].join('\n'),
 };
 
-describe('ts-node template with oxlint --type-aware', { skip: skip || (!have('npm') && 'npm not found') }, () => {
+describe('node templates with oxlint --type-aware', { skip: skip || (!have('npm') && 'npm not found') }, () => {
   test('[Astra 18] every rule family catches its fault; node:test registrations are not flagged', () => {
     const dir = project(TS);
-    for (const f of ['.oxlintrc.json', 'slop-rules.mjs']) fs.copyFileSync(path.join(TEMPLATES, 'ts-node', f), path.join(dir, f));
-    const pkgs = ['oxlint', 'oxlint-tsgolint', 'typescript', '@types/node', 'eslint-plugin-jsdoc', 'eslint'].map((p) => `${p}@${PINS[p]}`);
-    const inst = sh('npm', ['install', '--no-save', '--no-audit', '--no-fund', '--legacy-peer-deps', '@types/react@19', 'react@19', ...pkgs], dir);
+    for (const f of ['.oxlintrc.json', 'slop-rules.mjs']) fs.copyFileSync(path.join(TEMPLATES, 'node', f), path.join(dir, f));
+    const pkgs = ['oxlint', 'oxlint-tsgolint', 'typescript', '@types/node', 'eslint-plugin-jsdoc', 'eslint', 'react', '@types/react'].map((p) => `${p}@${PINS[p]}`);
+    const inst = sh('npm', ['install', '--no-save', '--no-audit', '--no-fund', '--legacy-peer-deps', ...pkgs], dir);
     assert.equal(inst.status, 0, inst.stderr);
     const r = sh(path.join(dir, 'node_modules', '.bin', 'oxlint'), ['--type-aware', '--report-unused-disable-directives-severity=error', '-f', 'json', 'server', 'client', 'test'], dir);
     const got = JSON.parse(r.stdout).diagnostics.filter((d) => d.severity === 'error').map((d) => `${d.filename}:${d.labels?.[0]?.span?.line}:${d.code ?? 'unused-directive'}`).sort();
@@ -118,10 +120,10 @@ describe('ts-node template with oxlint --type-aware', { skip: skip || (!have('np
   });
 });
 
-describe('python-node template with ruff, pyright, pydoclint and deptry', { skip: skip || (!have('uvx') && 'uvx not found') }, () => {
+describe('python templates with ruff, pyright, pydoclint and deptry', { skip: skip || (!have('uvx') && 'uvx not found') }, () => {
   test('each selected rule catches its fault; module loggers and missing docstrings pass', () => {
     const dir = project({
-      'pyproject.toml': '[project]\nname = "probe"\nversion = "0"\ndependencies = ["requests"]\n',
+      'pyproject.toml': '[project]\nname = "probe"\nversion = "0"\nrequires-python = ">=3.14"\ndependencies = ["requests"]\n',
       'app/__init__.py': '',
       'app/log.py': 'import logging\n\nlog = logging.getLogger(__name__)\n',
       'app/jobs.py': [
@@ -141,8 +143,9 @@ describe('python-node template with ruff, pyright, pydoclint and deptry', { skip
       ].join('\n'),
       'tests/test_jobs.py': 'import time\n\n\ndef test_wait():\n    time.sleep(1)\n',
     });
-    for (const f of ['ruff.toml', 'pyrightconfig.json', 'tests/ruff.toml']) fs.copyFileSync(path.join(TEMPLATES, 'python-node', f), path.join(dir, f));
-    fs.appendFileSync(path.join(dir, 'pyproject.toml'), `\n${fs.readFileSync(path.join(TEMPLATES, 'python-node', 'pyproject-tools.toml'), 'utf8')}`);
+    for (const f of ['ruff.toml', 'pyrightconfig.json', 'tests/ruff.toml']) fs.copyFileSync(path.join(TEMPLATES, 'python', f), path.join(dir, f));
+    const tables = fs.readFileSync(path.join(TEMPLATES, 'python', 'pyproject.toml'), 'utf8').split(/^(?=\[tool\.)/m).slice(1).join('');
+    fs.appendFileSync(path.join(dir, 'pyproject.toml'), `\n${tables}`);
     const ruff = sh('uvx', [`ruff@${PINS.ruff}`, 'check', '--no-cache', '--output-format', 'json', '.'], dir);
     const codes = JSON.parse(ruff.stdout).map((d) => `${path.relative(fs.realpathSync(dir), d.filename)}:${d.location.row}:${d.code}`).sort();
     for (const want of ['app/jobs.py:2:F401', 'app/jobs.py:8:ARG001', 'app/jobs.py:11:E722', 'app/jobs.py:11:S110', 'app/jobs.py:13:T201', 'app/jobs.py:14:G004', 'app/jobs.py:15:PGH003', 'app/jobs.py:19:RUF006', 'tests/test_jobs.py:5:TID251']) {
@@ -156,6 +159,10 @@ describe('python-node template with ruff, pyright, pydoclint and deptry', { skip
     assert.doesNotMatch(docOut, /undocumented/, 'no docstring presence rule');
     const dep = sh('uvx', [`deptry@${PINS.deptry}`, '.'], dir);
     assert.equal(dep.status, 0, `deptry reads [tool.deptry] and the project's dependencies:\n${dep.stdout}${dep.stderr}`);
+  });
+  test("the checker's own Python passes the shipped ruff template", () => {
+    const r = sh('uvx', [`ruff@${PINS.ruff}`, 'check', '--no-cache', '--config', path.join(TEMPLATES, 'python', 'ruff.toml'), path.join(SCRIPTS, 'slop_check')], REPO_ROOT);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
   });
 });
 

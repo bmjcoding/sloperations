@@ -58,7 +58,7 @@ test('[Muse M9] a fresh copy of the skill without its parsers prints the exact i
   const copy = tempDir('skill');
   fs.cpSync(SCRIPTS, copy, { recursive: true, filter: (src) => !src.includes(`${path.sep}node_modules`) });
   const r = spawnSync(path.join(copy, 'slop-check'), ['check', '--root', fixture('ts-repo')], { encoding: 'utf8' });
-  assert.equal(r.status, 2);
+  assert.equal(r.status, 3); // missing tooling is incomplete; 2 is for usage
   assert.ok(r.stderr.includes(`(cd "${fs.realpathSync(copy)}" && npm ci)`), r.stderr);
 });
 
@@ -75,4 +75,10 @@ test('check, inventory and policy output is sorted and byte-identical across two
     assert.equal(a.stdout, b.stdout, `${args.join(' ')} differs between runs`);
     if (args[0] !== 'inventory') { const lines = a.stdout.trim().split('\n'); assert.deepEqual(lines, [...lines].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0))); }
   }
+});
+
+test('a Python older than 3.14 is refused by name, never mistaken for a parse error', (t) => {
+  const old = '/usr/bin/python3', v = spawnSync(old, ['-c', 'import sys; print(sys.version_info[:2] < (3, 14))'], { encoding: 'utf8' });
+  if (v.stdout?.trim() !== 'True') return t.skip('no Python older than 3.14 at /usr/bin/python3');
+  expectIncomplete(run(['check', '--only', 'comments'], fixture('py-repo'), { env: { SLOP_CHECK_PYTHON: old } }), 'needs Python >= 3.14');
 });

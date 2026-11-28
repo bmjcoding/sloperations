@@ -12,8 +12,8 @@ import fnmatch
 import glob
 import os
 import shlex
+import tomllib
 
-from . import tomlmini
 
 DEFAULTS = {
     "python_files": ["test_*.py", "*_test.py"],
@@ -50,8 +50,8 @@ def _ini(path, section):
 def _toml(path):
     try:
         with open(path, "r", encoding="utf-8") as f:
-            return tomlmini.loads(f.read())
-    except (OSError, tomlmini.TomlError, UnicodeDecodeError):
+            return tomllib.loads(f.read())
+    except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
         return None
 
 

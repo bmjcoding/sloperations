@@ -1,6 +1,5 @@
 # Fixture framing for the slop-check suite (TypeScript and Drizzle).
 [repo]
-stacks = ["ts-node"]
 source_roots = ["server", "client", "shared"]
 test_roots = ["test"]
 vendor_payloads = ["vendor/*.tgz", "vendor/ui-kit/**"]

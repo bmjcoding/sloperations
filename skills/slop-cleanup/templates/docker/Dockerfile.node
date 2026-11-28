@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1
+# A pnpm project on Node 26 (the floor is 24): the frozen install in its own cached layer, a build, then a runtime stage as the node user.
+FROM node:26.13.1-slim AS build
+RUN npm install -g pnpm@12.23.0
+WORKDIR /app
+COPY package.json pnpm-lock.yaml ./
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm run build && pnpm prune --prod
+
+FROM node:26.13.1-slim
+WORKDIR /app
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+USER node
+CMD ["node", "dist/index.js"]

@@ -16,10 +16,10 @@ $S [global options] COMMAND [options]   # global options also work after COMMAND
 
 ## Runtime
 
-- Zero setup: POSIX `sh` launcher + stdlib-only Python package (3.9-3.14).
-- Interpreter: `$TEST_AUDIT_PYTHON` if set, else `python3` >= 3.9, else `python`
-  >= 3.9, else `uv run --no-project --no-config --python ">=3.9" python`. None:
-  exit 2 naming what to install.
+- Zero setup: POSIX `sh` launcher + stdlib-only Python package (3.14 floor, 3.15 default).
+- Interpreter: `$TEST_AUDIT_PYTHON` if set, else the first of `python3.15`, `python3.14`,
+  `python3` and `python` that is >= 3.14, else `uv run --no-project --no-config --python
+  ">=3.14" python`. None: exit 2 naming what to install.
 - Isolation: runs `python -I -S -B` and puts only `scripts/` on `sys.path`.
   `-I` drops the cwd, the script dir, `PYTHON*` env vars, and user site; `-S`
   drops site-packages; `-B` writes no `__pycache__` (the skill may live inside

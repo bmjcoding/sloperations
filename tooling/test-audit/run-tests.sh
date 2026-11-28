@@ -1,18 +1,10 @@
 #!/bin/sh
-# Run the test-audit CLI suite on every available interpreter from 3.9 up.
+# Run the test-audit CLI suite once, on the default Python (TEST_AUDIT_PYTHON, else python3.15, else python3).
+# The floor is 3.14: a CI floor job sets TEST_AUDIT_PYTHON to a 3.14 interpreter.
 set -u
 here=$(CDPATH='' cd -P -- "$(dirname -- "$0")" && pwd -P)
-status=0
-ran=0
-for py in /usr/bin/python3 python3.9 python3 python3.14; do
-  exe=$(command -v "$py" 2>/dev/null) || continue
-  real=$("$exe" -c 'import os, sys; print(os.path.realpath(sys.executable))' 2>/dev/null) || continue
-  case " ${seen:-} " in *" $real "*) continue ;; esac
-  seen="${seen:-} $real"
-  "$exe" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' || continue
-  echo "== $("$exe" --version 2>&1) ($exe)"
-  "$exe" -B -m unittest discover -s "$here/tests" -t "$here/tests" "$@" || status=1
-  ran=$((ran + 1))
-done
-[ "$ran" -gt 0 ] || { echo "no Python >= 3.9 found" >&2; exit 2; }
-exit $status
+py=${TEST_AUDIT_PYTHON:-$(command -v python3.15 || command -v python3)}
+"$py" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 14) else 1)' 2>/dev/null \
+  || { echo "needs Python >= 3.14 (set TEST_AUDIT_PYTHON)" >&2; exit 2; }
+echo "== $("$py" --version 2>&1) ($py)"
+exec "$py" -B -m unittest discover -s "$here/tests" -t "$here/tests" "$@"

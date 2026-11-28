@@ -50,7 +50,7 @@ Before adding test, answer:
 ## Scripts
 
 - `scripts/test-audit` works in JS/TS and Python repos with no setup (any
-  Python ≥3.9 or uv). Never skip it because the repo has no Python; never
+  Python ≥3.14 or uv). Never skip it because the repo has no Python; never
   install it, or anything for it, as a project dependency. See
   [tooling](references/tooling.md).
 

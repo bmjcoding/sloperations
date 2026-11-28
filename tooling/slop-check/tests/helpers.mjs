@@ -94,7 +94,7 @@ export function rewriteCatalog(dir, mutate) {
 // else { skip: reason }. psql(db, sql) runs SQL; dsn(db) is a URL for drivers; command(db) is a shell
 // command that reads SQL on stdin, for --catalog-command.
 export function startPostgres() {
-  const image = process.env.SLOP_CHECK_PG_IMAGE || 'postgres:18';
+  const image = process.env.SLOP_CHECK_PG_IMAGE || 'postgres:19.0';
   const sh = (cmd, args, opts = {}) => spawnSync(cmd, args, { encoding: 'utf8', timeout: 120000, ...opts });
   const flags = ['-X', '-At', '-q', '-v', 'ON_ERROR_STOP=1'];
   if (sh('docker', ['info'], { timeout: 20000 }).status === 0) {

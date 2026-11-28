@@ -1,0 +1,5 @@
+[project]
+name = "fixture-app"
+version = "0.0.0"
+requires-python = ">=3.14"
+dependencies = ["alembic==1.20.1", "sqlalchemy==2.1.9", "psycopg[binary]==3.3.9"]

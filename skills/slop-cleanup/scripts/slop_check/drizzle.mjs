@@ -5,7 +5,8 @@
 // schema file, builders with or without an explicit SQL name, NOT NULL from .notNull(), .primaryKey(),
 // serial builders, identity columns, and primaryKey({ columns }) in the extra config. A table this
 // cannot read completely makes the check incomplete rather than comparing part of it.
-import { Incomplete, keyName, parseJs, strOf, unwrap, walkAst } from './core.mjs';
+import { Incomplete } from './base.mjs';
+import { keyName, parseJs, strOf, unwrap, walkAst } from './sources.mjs';
 
 const TABLE_FNS = new Set(['pgTable', 'sqliteTable', 'mysqlTable']);
 const NOT_NULL_BUILDERS = new Set(['serial', 'smallserial', 'bigserial']);
@@ -57,7 +58,9 @@ export function declared(tree, cfg) {
     if (init?.type !== 'CallExpression') continue;
     const fn = unwrap(init.callee), name = strOf(init.arguments[0]);
     const schema = TABLE_FNS.has(nameOf(fn)) ? fallback : fn.type === 'MemberExpression' && nameOf(fn) === 'table' && fn.object.type === 'Identifier' ? schemas.get(fn.object.name) : undefined;
-    if (schema === undefined || name == null) continue;
+    if (schema === undefined) continue;
+    if (name == null) throw new Incomplete(`schema: ${file}:${lineAt(init.start)}: a table name this reader cannot resolve; use a string literal`);
+    if (tables[`${schema}.${name}`]) { findings.push({ rule: 'schema/duplicate-table', path: file, line: lineAt(init.start), severity: 'error', fp: `${schema}.${name}`, message: `table ${name} is declared twice` }); continue; }
     let body = unwrap(init.arguments[1]);
     if (body?.type === 'ArrowFunctionExpression') body = unwrap(body.body);
     if (body?.type !== 'ObjectExpression') throw new Incomplete(`schema: ${file}:${lineAt(init.start)}: table ${name} has no literal column object`);

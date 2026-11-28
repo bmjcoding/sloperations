@@ -28,7 +28,7 @@ class LauncherTest(FixtureCase):
     def test_reports_what_to_install_when_no_python_exists(self):
         code, out, err = self._run(["detect"], self._tmp, self.safe_path())
         self.assertEqual(code, 2)
-        self.assertIn("Python >= 3.9", err)
+        self.assertIn("Python >= 3.14", err)
         self.assertIn("uv", err)
 
     def test_rejects_a_broken_explicit_interpreter(self):

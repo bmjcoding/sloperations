@@ -121,7 +121,7 @@ class ToolchainTest(FixtureCase):
 
     def _uv(self, deps, addopts=""):
         self._need("uv", "uvx")
-        pyproject = ('[project]\nname = "calc"\nversion = "0"\nrequires-python = ">=3.9"\n\n'
+        pyproject = ('[project]\nname = "calc"\nversion = "0"\nrequires-python = ">=3.14"\n\n'
                      '[dependency-groups]\ndev = [%s]\n\n[tool.pytest.ini_options]\npythonpath = ["src"]\n%s'
                      % (", ".join('"%s"' % d for d in deps), addopts))
         return self._project({
@@ -201,7 +201,7 @@ class ReadOnlyToolchainTest(FixtureCase):
 
     def test_python_checks_never_fix_or_cache_in_the_repo(self):
         root = self._uv({
-            "pyproject.toml": '[project]\nname = "ro"\nversion = "0"\nrequires-python = ">=3.9"\n\n[tool.ruff]\nfix = true\n\n[tool.mypy]\n',
+            "pyproject.toml": '[project]\nname = "ro"\nversion = "0"\nrequires-python = ">=3.14"\n\n[tool.ruff]\nfix = true\n\n[tool.mypy]\n',
             ".gitignore": ".venv\n",
             "a.py": "VALUE = 1\n",
         }, ["ruff", "mypy"])

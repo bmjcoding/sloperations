@@ -21,18 +21,14 @@ test('[row 1, Fable new 1] baseline --write always writes slop-check.jsonl, so a
   assert.equal(run(['policy', '--base-policy-dir', dir], dir).status, 0);
 });
 
-test('[row 2, Fable new 2, Neon 4, Astra M] each shipped template passes its own root check; a root of "." covers the tree', () => {
-  const ts = fixture('ts-repo');
-  for (const f of ['cleanup.toml', 'slop-rules.mjs', '.oxlintrc.json', 'knip.json']) fs.copyFileSync(path.join(TEMPLATES, 'ts-node', f), path.join(ts, f));
-  fs.mkdirSync(path.join(ts, 'scripts'));
-  assert.ok(!outsideRoots(run(['check', '--only', 'comments,logs'], ts)), 'ts-node template');
+test('[row 2, Fable new 2, Neon 4, Astra M] the shipped template passes its own root check; a root of "." covers the tree', () => {
   const py = fixture('py-repo');
-  fs.copyFileSync(path.join(TEMPLATES, 'python-node', 'cleanup.toml'), path.join(py, 'cleanup.toml'));
+  fs.copyFileSync(path.join(TEMPLATES, 'cleanup.toml'), path.join(py, 'cleanup.toml'));
   for (const d of ['frontend/src', 'frontend/test', 'scripts', 'docs']) fs.mkdirSync(path.join(py, d), { recursive: true });
   write(py, 'AGENTS.md', '# Agent rules\n');
   write(py, 'frontend/vendor/README.md', '# Vendored\n');
-  fs.copyFileSync(path.join(TEMPLATES, 'ts-node', 'slop-rules.mjs'), path.join(py, 'frontend/slop-rules.mjs'));
-  assert.ok(!outsideRoots(run(['check', '--only', 'comments,logs'], py)), 'python-node template');
+  fs.copyFileSync(path.join(TEMPLATES, 'node', 'slop-rules.mjs'), path.join(py, 'frontend/slop-rules.mjs'));
+  assert.ok(!outsideRoots(run(['check', '--only', 'comments,logs'], py)), 'the template');
   const dot = fixture('ts-repo');
   edit(dot, 'cleanup.toml', 'roots = ["README.md", "AGENTS.md", "docs", "vendor/README.md"]', 'roots = ["."]');
   edit(dot, 'cleanup.toml', 'source_roots = ["server", "client", "shared"]', 'source_roots = ["."]');
@@ -160,4 +156,31 @@ test('[row 12, Fable new 6, Neon 2] Poetry dependency tables are not policy; [[t
   assert.equal(run(['policy', '--base-policy-dir', base], cand).status, 0, 'a Poetry dependency bump is not a policy edit');
   append(cand, 'pyproject.toml', '[[tool.mypy.overrides]]\nmodule = "app.*"\nignore_errors = true\n');
   expectFinding(run(['policy', '--base-policy-dir', base], cand), 'policy/weakening', { path: 'pyproject.toml' });
+});
+
+test('[audit 3] the shipped manifests and Dockerfiles pass the template [files] rules; planted package and container slop fails each rule', () => {
+  const dir = fixture('py-repo');
+  fs.copyFileSync(path.join(TEMPLATES, 'cleanup.toml'), path.join(dir, 'cleanup.toml'));
+  for (const d of ['frontend/src', 'frontend/test', 'scripts', 'docs']) fs.mkdirSync(path.join(dir, d), { recursive: true });
+  write(dir, 'AGENTS.md', '# Agent rules\n');
+  write(dir, 'frontend/vendor/README.md', '# Vendored\n');
+  fs.copyFileSync(path.join(TEMPLATES, 'python', 'pyproject.toml'), path.join(dir, 'pyproject.toml'));
+  write(dir, 'uv.lock', 'version = 1\n');
+  fs.copyFileSync(path.join(TEMPLATES, 'node', 'package.json'), path.join(dir, 'frontend/package.json'));
+  write(dir, 'frontend/pnpm-lock.yaml', "lockfileVersion: '9.0'\n");
+  for (const [from, to] of [['Dockerfile.python', 'Dockerfile'], ['Dockerfile.node', 'frontend/Dockerfile'], ['.dockerignore', '.dockerignore']]) fs.copyFileSync(path.join(TEMPLATES, 'docker', from), path.join(dir, to));
+  write(dir, '.env.example', 'DATABASE_URL=\n');
+  const files = () => run(['check', '--only', 'files'], dir);
+  expectClean(files());
+  write(dir, 'requirements.txt', 'requests\n');
+  write(dir, 'frontend/yarn.lock', '');
+  write(dir, '.env', 'TOKEN=x\n');
+  write(dir, 'worker/Dockerfile', 'FROM python:3.12-slim\nRUN pip install requests && \\\n    uv sync\nCMD ["python"]\n');
+  edit(dir, 'pyproject.toml', 'requires-python = ">=3.14"', 'requires-python = ">=3.9"');
+  fs.rmSync(path.join(dir, '.dockerignore'));
+  const res = files();
+  for (const [rule, p] of [['files/forbidden', 'requirements.txt'], ['files/forbidden', 'frontend/yarn.lock'], ['files/forbidden', '.env'], ['files/missing', 'worker/Dockerfile'], ['files/missing', 'Dockerfile'],
+    ['files/required-line', 'pyproject.toml'], ['files/required-line', 'worker/Dockerfile'], ['files/denied-line', 'worker/Dockerfile']]) expectFinding(res, rule, { path: p });
+  assert.ok(!hasFinding(res, 'files/forbidden', { path: '.env.example' }), res.stdout);
+  assert.equal(res.records.filter((f) => f.rule === 'files/denied-line').length, 3, res.stdout); // the 3.12 base, pip install, and uv sync without --locked
 });

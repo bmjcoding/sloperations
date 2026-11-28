@@ -1,6 +1,5 @@
 # Fixture framing for the slop-check suite (Python, psycopg, Alembic migrations, no ORM models).
 [repo]
-stacks = ["python"]
 source_roots = ["app"]
 test_roots = ["tests"]
 exclude = ["migrations/env.py"]

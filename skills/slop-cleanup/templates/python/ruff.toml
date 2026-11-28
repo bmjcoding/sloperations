@@ -1,6 +1,6 @@
 # Ruff rules for a Python backend: each code names a fault class, never a style or size preference.
 # A declared policy path; keep lint settings out of pyproject.toml so dependency edits are not policy edits.
-target-version = "py312"
+target-version = "py314"
 extend-exclude = ["frontend", "migrations/env.py"]
 
 [lint]

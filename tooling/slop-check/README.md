@@ -7,7 +7,8 @@ against it. The policy and fail-closed probes also run with no `git` on `PATH`. 
 critique finding ids they encode. The suite uses `node:test` only.
 
 ```sh
-# from the repo root: Node >= 24, once per Python >= 3.9 found (the emitter runs under each);
+# from the repo root: Node >= 24 and Python >= 3.14 are the floors; the default Python is
+# SLOP_CHECK_PYTHON, else python3.15, else python3 (SLOP_CHECK_PYTHON=python3.14 for the floor run);
 # installs the checker's pinned parsers with (cd skills/slop-cleanup/scripts && npm ci) if missing
 sh tooling/slop-check/run-tests.sh
 
@@ -27,7 +28,7 @@ SLOP_CHECK_TOOLCHAINS=1 node --test tooling/slop-check/tests/toolchain.test.mjs
   1.1.414, pydoclint 0.12.0, deptry 0.25.1, oxlint 1.95.0 and knip 6.48.0, with paths rewritten to
   the fixtures, and each tool's exit status beside its report.
 - **PostgreSQL cases** apply real migrations to a throwaway database and read it through
-  `--catalog-command`. They use a `postgres:18` container (`SLOP_CHECK_PG_IMAGE` overrides it) when
+  `--catalog-command`. They use a `postgres:19.0` container (`SLOP_CHECK_PG_IMAGE` overrides it; 17 is the floor) when
   Docker works, or a local `initdb`/`pg_ctl`/`psql`. With neither, they skip and print the reason.
 - **Alembic cases** (`alembic upgrade heads`, and the case with ORM models) need a Python that
   imports `alembic`, `sqlalchemy` and `psycopg`. Point `SLOP_CHECK_ALEMBIC_PYTHON` at one, for

@@ -136,3 +136,9 @@ test('a TypeScript file that does not parse is incomplete, never skipped', () =>
   write(dir, 'server/broken.ts', 'export function (\n');
   expectIncomplete(logs(dir), 'server/broken.ts');
 });
+
+test('an event named like an object property ("constructor") is still checked against the contract', () => {
+  const dir = fixture('ts-repo');
+  write(dir, 'server/odd.ts', 'import { telemetry } from "./telemetry.ts";\nexport const odd = () => telemetry.info("constructor", {});\n');
+  expectFinding(run(['check', '--only', 'logs'], dir), 'logs/contract', { message: 'constructor' });
+});

@@ -1,4 +1,4 @@
-"""Python emitter for slop-check (standard library only, Python 3.9+; run isolated with -I -S -B).
+"""Python emitter for slop-check (standard library only, Python 3.14+; run isolated with -I -S -B).
 
 Reads {root, files, loggers, levels, event_arg, fields_arg} as JSON on stdin and writes one JSON
 record per line: comments, docstrings, function ranges, log calls and SQL candidates. Names resolve
@@ -12,6 +12,10 @@ import json
 import sys
 import tokenize
 
+if sys.version_info < (3, 14):  # before anything newer than the floor is imported
+    sys.exit("slop-check: needs Python >= 3.14 (this is %d.%d); set SLOP_CHECK_PYTHON" % sys.version_info[:2])
+from typing import TypeIs
+
 SQL_WORD = ("select ", "insert ", "update ", "delete ", " from ", " join ", " into ", "returning ", " where ")
 BUILDERS = {"SQL", "Identifier", "Literal", "Placeholder", "Composed", "format", "join"}
 EXECUTE = {"execute", "executemany", "stream", "copy"}
@@ -22,7 +26,7 @@ def name_of(node):  # info for log.info, Identifier for sql.Identifier
     return node.id if isinstance(node, ast.Name) else getattr(node, "attr", None)
 
 
-def is_str(node):
+def is_str(node: ast.AST) -> TypeIs[ast.Constant]:
     return isinstance(node, ast.Constant) and isinstance(node.value, str)
 
 
@@ -98,7 +102,8 @@ def sql_parts(node, scope, depth=0):
             return "", [], False
         for v in values:
             t, i, k = sql_parts(v, scope, depth + 1)
-            text.append(t), idents.extend(i)
+            text.append(t)
+            idents.extend(i)
             ok = ok and k
         return " ".join(text), idents, ok
     if isinstance(node, ast.Call):
@@ -110,8 +115,8 @@ def sql_parts(node, scope, depth=0):
         parts = list(node.args) + [k.value for k in node.keywords]
         if name_of(callee) in ("format", "join") and isinstance(callee, ast.Attribute):
             parts.append(callee.value)  # the receiver: a SQL() call, a string, or a name bound to one
-    elif isinstance(node, (ast.JoinedStr, ast.BinOp, ast.Tuple, ast.List, ast.FormattedValue)):
-        ok = not isinstance(node, (ast.JoinedStr, ast.FormattedValue))
+    elif isinstance(node, (ast.JoinedStr, ast.TemplateStr, ast.BinOp, ast.Tuple, ast.List, ast.FormattedValue, ast.Interpolation)):
+        ok = not isinstance(node, (ast.JoinedStr, ast.TemplateStr, ast.FormattedValue, ast.Interpolation))
         parts = list(ast.iter_child_nodes(node))
     else:
         return "", [], False
@@ -119,7 +124,8 @@ def sql_parts(node, scope, depth=0):
         if isinstance(p, (ast.operator, ast.expr_context)):
             continue
         t, i, k = sql_parts(p, scope, depth + 1)
-        text.append(t), idents.extend(i)
+        text.append(t)
+        idents.extend(i)
         ok = ok and k
     return " ".join(t for t in text if t), idents, ok
 
@@ -192,13 +198,14 @@ def emit_file(rel, src, tree, cfg, out):
             out({"kind": "docstring", "path": rel, "line": body[0].lineno, "text": body[0].value.value})
         for child in ast.iter_child_nodes(node):
             if isinstance(child, SCOPES):
-                name = "%s.%s" % (symbol, child.name) if symbol and hasattr(child, "name") else getattr(child, "name", symbol)
-                if hasattr(child, "name"):
+                own = getattr(child, "name", None)
+                name = symbol if own is None else "%s.%s" % (symbol, own) if symbol else own
+                if own is not None:
                     out({"kind": "symbol", "path": rel, "line": child.lineno, "end": child.end_lineno, "name": name})
                 visit(child, Scope(child, scope), name)
                 continue
-            composed = isinstance(child, (ast.JoinedStr, ast.BinOp)) or isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute) and child.func.attr in ("format", "join")
-            if composed and id(child) not in covered:  # f-strings, + and %, .format() and .join(): one site, resolved only if static
+            composed = isinstance(child, (ast.JoinedStr, ast.TemplateStr, ast.BinOp)) or isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute) and child.func.attr in ("format", "join")
+            if composed and isinstance(child, ast.expr) and id(child) not in covered:  # f- and t-strings, + and %, .format() and .join(): one site, resolved only if static
                 text, idents, ok = sql_parts(child, scope)
                 if looks_sql(text) or idents:
                     covered.update(id(n) for n in ast.walk(child))
@@ -251,7 +258,7 @@ def main():
     cfg = json.load(sys.stdin)
     parsed = {}
     for rel in cfg["files"]:
-        with open("%s/%s" % (cfg["root"], rel), encoding="utf-8") as fh:
+        with open("%s/%s" % (cfg["root"], rel), encoding="utf-8-sig") as fh:  # a byte-order mark is valid Python
             src = fh.read()
         try:
             tree = ast.parse(src)
@@ -260,7 +267,7 @@ def main():
         parsed[rel] = (src, tree)
         MODULES[module_name(rel)] = Scope(tree if isinstance(tree, ast.AST) else ast.Module(body=[], type_ignores=[]), None)
     for rel, (src, tree) in parsed.items():
-        emit_file(rel, src, tree, cfg, lambda rec: print(json.dumps(rec, sort_keys=True)))
+        emit_file(rel, src, tree, cfg, lambda rec: sys.stdout.write(json.dumps(rec, sort_keys=True) + "\n"))
     return 0
 
 

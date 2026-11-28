@@ -1,0 +1,27 @@
+# Merge into the repository's pyproject.toml (uv only; Python 3.14). pyproject.toml is a declared policy path, and
+# slop-check compares only its lint tables ([tool.ruff], [tool.pyright], [tool.pydoclint], [tool.deptry], [tool.mypy]),
+# so dependency edits are not policy edits. Lint tools are pinned dev dependencies, run with `uv run --locked`.
+
+[project]
+name = "app"
+version = "0.0.0"
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+dev = ["ruff==0.17.6", "pyright==1.1.414", "pydoclint==0.12.0", "deptry==0.25.1"]
+
+[tool.pydoclint]
+# Checks existing docstrings against their signatures; it never requires a docstring. It runs with no
+# native baseline: slop-check compares its output with .slop/baseline/pydoclint.jsonl.
+style = "google"
+skip-checking-short-docstrings = true
+arg-type-hints-in-signature = false
+arg-type-hints-in-docstring = false
+check-return-types = false
+check-yield-types = false
+quiet = true
+
+[tool.deptry]
+known_first_party = ["app"]
+exclude = ["frontend", "migrations", "tests", ".venv"]

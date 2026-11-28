@@ -1,0 +1,6 @@
+# hadolint (GPL-3.0, run out of process): `hadolint --format sarif <Dockerfiles>`; slop-check reads the SARIF report.
+# A declared policy path: an ignored rule here is an allowance.
+failure-threshold: warning
+ignored:
+  - DL3008   # apt package versions: pins rot within weeks of a security update
+  - DL3018   # the same for apk

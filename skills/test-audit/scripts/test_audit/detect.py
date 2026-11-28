@@ -5,8 +5,8 @@ import json
 import os
 import re
 import shutil
+import tomllib
 
-from . import tomlmini
 from .core import capture, glob_match
 
 JS_EXTS = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts")
@@ -58,8 +58,8 @@ def read_toml(ctx, path):
     if text is None:
         return None
     try:
-        return tomlmini.loads(text)
-    except tomlmini.TomlError as e:
+        return tomllib.loads(text)
+    except tomllib.TOMLDecodeError as e:
         ctx.warn("could not parse %s: %s" % (ctx.relpath(path), e))
         return {}
 

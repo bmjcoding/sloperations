@@ -2,8 +2,9 @@
 
 Two blocking layers, one advisory inventory, and owner-gated changes. The production dialect is
 declared in `cleanup.toml`; the disposable database always matches it (PostgreSQL for PostgreSQL;
-SQLite never stands in). The catalog reader supports PostgreSQL; any other dialect makes the
-`schema` check incomplete and the migrations get a manual review.
+SQLite never stands in). The catalog reader supports PostgreSQL 17 or later (19 by default for the disposable database); an
+older server or any other dialect makes the `schema` check incomplete, and the migrations get a manual
+review.
 
 ## Layer 1: declarations and the revision graph (blocking)
 
@@ -31,19 +32,13 @@ SQLite never stands in). The catalog reader supports PostgreSQL; any other diale
 
 Apply every migration to a disposable database of the production dialect, then read its catalog
 (tables, columns, nullability, defaults, primary keys, unique indexes) from `information_schema` and
-`pg_catalog`, using the same database URL for both:
-
-```sh
-export DATABASE_URL=postgresql://...       # a disposable database
-alembic upgrade heads                      # or the repository's Drizzle migrate command
-slop-check check --root . --catalog-command "psql -X -At -v ON_ERROR_STOP=1 $DATABASE_URL"
-```
+`pg_catalog`, using the same database URL for both. `gate.sh` does both (step 4).
 
 `--catalog-command` is required for `check`, `baseline` and `inventory`: it runs in the repository
 root, reads `slop-check catalog-query` on stdin, and its output is the catalog. No file in the tree is
 read as one. The output carries a digest of the migrations folder and, for Alembic, the database's
-`alembic_version`; a catalog from other migrations, an empty one, or one at revisions other than the
-graph's heads is incomplete.
+`alembic_version`; a catalog from other migrations, one with no application tables, or one at revisions
+other than the graph's heads is incomplete. Alembic cycles are found through `depends_on` edges too.
 
 `slop-check` compares the declared schema (Drizzle `schema.ts`, or Alembic models when present) with
 that catalog in both directions, table by table within each configured schema: a declared table or
@@ -64,13 +59,14 @@ under the source roots, excluding the schema files, migrations and tests:
 | Status | Meaning |
 | --- | --- |
 | `referenced` | A resolved SQL string names the table and the column (reads and writes alike), a SQL fragment names the column, a `psycopg.sql.Identifier` names it, or (Drizzle) code reads `<table>.<property>` |
-| `inconclusive` | Otherwise, the table is read through `SELECT *` or `RETURNING *` |
+| `inconclusive` | Otherwise, a star reads the table: `SELECT *` over its own `FROM` and `JOIN` tables (not a subquery's), `t.*`, or `RETURNING *` |
 | `unresolved` | Otherwise, SQL that names the table, or names no table, is built from run-time values: a TypeScript template with `${}` or a `+` concatenation, a Python f-string, `+` or `%`, a variable or parameter, `Identifier(variable)`, or a call the reader does not know |
 | `unreferenced` | None of the above; a candidate for the evidence below, never a drop list |
 
 Notes on each row: a database default, the primary key, a table read through `SELECT *`, a column
-named only in `INSERT` statements (possibly write-only), an ORM association table, and a table with
-the same column shape as another (compare them for a redundant fact). Python sources:
+written but never read (named only as an `INSERT` column or an `UPDATE … SET` target), an ORM
+association table, and a table with the same column shape as another (compare them for a redundant
+fact). Python sources:
 `execute`/`executemany`/`stream`/`copy` arguments, positional or `query=`, `psycopg.sql`
 compositions, every string with SQL keywords, and names bound only to static SQL in their scope.
 TypeScript sources: every string or template with SQL keywords. The unresolved sites are listed so

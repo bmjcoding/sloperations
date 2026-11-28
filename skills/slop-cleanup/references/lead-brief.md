@@ -39,5 +39,18 @@ work touches files an open PR is changing.
 
 **When you fix (after assignment):** one commit per concern; run typecheck, lint and only the
 tests covering your batch, one heavy run at a time; quote equivalence-run results in the commit
-message; add a test only through `test-audit`'s authoring gate with a fault probe. Finish with the
-commands you ran and their results.
+message; add a test only through `test-audit`'s authoring gate with a fault probe. Take component and
+suite names from the repository's own list command, never from memory. Fix a lint or type finding
+the way `skills/slop-cleanup/references/patterns.md` shows, never by hiding it from the rule. Finish
+with the commands you ran and their results.
+
+---
+
+## Running long jobs
+
+Gates, full suites and image builds outlive a tool call's time limit and compete for memory.
+
+- Start them detached (`setsid nohup <queue script> > queue.log 2>&1 &`) from a queue script that
+  runs one heavy job at a time and writes a log line when each job starts and ends.
+- Wait by polling that log for the end line, never with chained fixed sleeps.
+- Never edit a script while a running shell is reading it; copy it, edit the copy, and queue that.

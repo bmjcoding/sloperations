@@ -121,7 +121,7 @@ describe('Drizzle', () => {
     const res = inv(dir);
     assert.equal(row(res, 'incidents', 'title').status, 'inconclusive');
     assert.ok(row(res, 'incidents', 'sealed_at').notes.includes('its table is read through SELECT * or RETURNING *'));
-    assert.ok(row(res, 'status_updates', 'next_due_at').notes.includes('named only in INSERT statements'));
+    assert.ok(row(res, 'status_updates', 'next_due_at').notes.includes('written but never read (only INSERT columns or UPDATE SET targets name it)'));
     rewriteCatalog(dir, (c) => { for (const col of ['incident_id', 'body', 'next_due_at']) c.columns.push({ schema: 'public', table: 'status_notes', column: col, nullable: false, type: 'text', default: null }); });
     assert.ok(row(inv(dir), 'status_notes', 'body').notes.some((n) => n.startsWith('same column shape as status_updates')));
   });
@@ -316,4 +316,47 @@ describe('real migrations on a throwaway PostgreSQL', () => {
     expectClean(res);
     assert.ok(catalogQuery(dir).includes('alembic_version'));
   });
+});
+
+test('guards: an unresolved Drizzle table name is incomplete; a duplicate table is a finding; a keyless Alembic table names a path', () => {
+  const dir = fixture('ts-repo');
+  edit(dir, 'server/db/schema.ts', 'pgTable("incidents"', 'pgTable(incidentsName');
+  edit(dir, 'server/db/schema.ts', 'export const incidents', 'const incidentsName = "incidents";\nexport const incidents');
+  expectIncomplete(schema(dir), 'cannot resolve');
+  const dup = fixture('ts-repo');
+  append(dup, 'server/db/schema.ts', '\nexport const again = pgTable("incidents", { id: serial("id").primaryKey() });\n');
+  expectFinding(schema(dup), 'schema/duplicate-table', { message: 'incidents' });
+  const py = fixture('py-repo');
+  rewriteCatalog(py, (c) => { c.indexes = []; });
+  const keyless = schema(py, ['--warnings']).records.filter((r) => r.rule === 'schema/no-primary-key');
+  assert.ok(keyless.length && keyless.every((r) => r.path === 'migrations/versions'), JSON.stringify(keyless));
+});
+
+test('guards: an Alembic cycle through depends_on is a finding; a catalog with only bookkeeping tables is incomplete', () => {
+  const dir = fixture('py-repo');
+  edit(dir, 'migrations/versions/0001_accounts.py', 'depends_on = None', 'depends_on = "0002"');
+  rewriteCatalog(dir);
+  expectFinding(schema(dir), 'schema/cycle', { message: 'depends_on' });
+  const empty = fixture('py-repo');
+  rewriteCatalog(empty, (c) => { c.columns = [{ schema: 'public', table: 'alembic_version', column: 'version_num', nullable: false, type: 'text', default: null }]; c.indexes = []; });
+  expectIncomplete(schema(empty), 'no application tables');
+});
+
+test('inventory: a Python t-string query keeps its table text and stays unresolved', () => {
+  const dir = fixture('py-repo');
+  write(dir, 'app/tq.py', 'def find(cur, x):\n    cur.execute(t"SELECT * FROM accounts WHERE id = {x}")\n');
+  const res = run(['inventory'], dir);
+  assert.equal(res.status, 0, res.stderr);
+  assert.ok(res.records.some((r) => r.unresolved?.path === 'app/tq.py' && /FROM accounts/i.test(r.unresolved.sql)), res.stdout);
+});
+
+test('a catalog from PostgreSQL older than 17, or with no server version, is incomplete', () => {
+  for (const [v, message] of [[160004, 'PostgreSQL 16; the floor is 17'], [undefined, '(unknown)']]) {
+    const dir = fixture('py-repo');
+    rewriteCatalog(dir, (c) => { c.server_version_num = v; });
+    expectIncomplete(schema(dir), message);
+  }
+  const ok = fixture('py-repo');
+  rewriteCatalog(ok, (c) => { c.server_version_num = 170000; });
+  expectClean(schema(ok));
 });

@@ -1,0 +1,110 @@
+# cleanup.toml: the slop-cleanup framing file (phase 1). slop-check reads it and rejects unknown keys; every declared
+# root must exist. Shown for a Python backend (uv, psycopg, Alembic) with a pnpm frontend in frontend/. For one stack,
+# delete the other stack's lines; for a TypeScript backend, see the Drizzle lines under [schema].
+
+[repo]
+source_roots = ["app", "frontend/src", "scripts"]          # scanned for comments, logs and SQL
+test_roots = ["tests", "frontend/test"]                    # comments only; never log producers
+exclude = ["frontend/slop-rules.mjs", "migrations/env.py", "frontend/vite.config.ts"]   # code outside the roots, not checked
+vendor_payloads = ["frontend/vendor/*.tgz", "frontend/vendor/*/**"]   # upstream payloads (and a vendored slop-check): never checked
+build_outputs = ["frontend/dist/**"]                       # generated; references to these are fine
+# fixtures = ["**/fixtures"]                               # the default, under test roots only: test input, never scanned
+escalation_owner = "the repository owner"                  # who answers batched escalations
+merge_authority = "owner"                                  # who lands to main (never the lead)
+branch_authority = "report"                                # report worktrees and branches; delete nothing
+
+[checks]
+required = ["docs", "comments", "logs", "schema", "files"] # each runs, or the run is incomplete
+
+[docs]
+roots = ["README.md", "AGENTS.md", "docs", "frontend/vendor/README.md"]
+history_exclude = ["docs/adr/**", "**/CHANGELOG.md", "docs/debt-log.md"]
+external_prefixes = []                                     # paths that cite another repository
+
+[comments]
+tracker = '#\d+|[A-Z][A-Z0-9]+-\d+|https?://'              # what makes a TODO or FIXME tracked
+markers = "warning"                                        # "error" once a labeled sample shows it is precise here
+
+[logs]
+loggers = ["log", "logger"]                                # logger objects: logging.getLogger(__name__), or "telemetry"
+contract = "log-contract.json"
+event_arg = 0                                              # (event, fields); pino-style is 1 and 0
+fields_arg = 1
+
+[schema]
+orm = "alembic"                                            # the revision chain is the source of truth
+production_dialect = "postgresql"
+migrations = "migrations/versions"
+expected_heads = 1                                         # or a list of head ids and branch labels
+schemas = ["public"]
+require_physical_primary_key = false                       # opt in to block keyless tables
+target_metadata = ""                                       # optional, e.g. "app.models:Base.metadata"
+model_packages = []                                        # optional, e.g. ["app.models"]
+# Drizzle instead: orm = "drizzle", schema_files = ["server/db/schema.ts"] (every file that declares tables),
+# migrations = "server/db/migrations", casing = "snake_case" if Drizzle uses it; drop expected_heads and target_metadata.
+
+# Tree shape, as data. A glob with no "/" matches a file name anywhere; a leading "/" anchors it at the root.
+[files]
+forbid = [
+  # Python: uv only.
+  "requirements*.txt", "Pipfile", "Pipfile.lock", "poetry.lock", "poetry.toml", "pdm.lock", "setup.py", "environment.y*ml",
+  # JavaScript: pnpm. For Bun as the runtime, forbid "pnpm-lock.yaml" here instead of "bun.lock".
+  "yarn.lock", "bun.lockb", "bun.lock", "package-lock.json",
+  # Env files are never committed; their examples are.
+  ".env", ".env.*", "!.env.example", "!.env.sample", "!.env.template",
+]
+need = [
+  ["pyproject.toml", "uv.lock"],                           # in its folder or a folder above (a workspace keeps one lock)
+  ["package.json", "pnpm-lock.yaml"],                      # Bun: "bun.lock"
+  ["Dockerfile*", ".dockerignore"],
+]
+require = [
+  ["pyproject.toml", 'requires-python\s*=\s*"\s*>=\s*3\.(1[4-9]|[2-9]\d)'],
+  ["/frontend/package.json", '"packageManager"\s*:\s*"pnpm@\d+\.\d+\.\d+"'],    # each install root; Bun: "bun@..."
+  ["/frontend/package.json", '"node"\s*:\s*">=\s*(2[4-9]|[3-9]\d)'],
+  ["Dockerfile*", '^\s*USER\s+(?!(root|0)(:|\s|$))\S'],
+]
+deny = [
+  ["pyproject.toml", '^\s*\[tool\.(poetry|pipenv|pdm)\b'],
+  ["package.json", '"[^"]+"\s*:\s*"(\*|latest)"'],
+  ["Dockerfile*", '^\s*FROM\s+(\S+/)?python:3\.(\d|1[0-3])\b'],
+  ["Dockerfile*", '^\s*FROM\s+(\S+/)?node:(\d|1\d|2[0-3])\b'],
+  ["Dockerfile*", '\b(pip3?|poetry|pipenv)\s+install\b'],
+  ["Dockerfile*", '\buv\s+sync\b(?!.*--(locked|frozen))'],
+  ["Dockerfile*", '\bnpm\s+(install|i|ci)\b(?!\s+(-g|--global)\b)'],
+  ["Dockerfile*", '\b(pnpm|bun)\s+install\b(?!.*--frozen-lockfile)'],
+  ["Dockerfile*", '--from=\S+:latest\b'],
+]
+
+[baseline]
+dir = ".slop/baseline"
+
+[baseline.reports]                                         # each report sits beside REPORT.exit, the tool's exit status
+ruff = ".slop/reports/ruff.json"
+pyright = ".slop/reports/pyright.json"
+pydoclint = ".slop/reports/pydoclint.txt"
+deptry = ".slop/reports/deptry.json"
+
+[baseline.reports.oxlint]                                  # run from frontend/, so its paths start at frontend/
+file = ".slop/reports/oxlint.json"
+cwd = "frontend"
+
+[baseline.reports.knip]
+file = ".slop/reports/knip.json"
+cwd = "frontend"
+
+[baseline.reports.hadolint]                                # GPL-3.0 command-line tools run out of process; drop when unused
+file = ".slop/reports/hadolint.sarif"
+format = "sarif"
+
+[baseline.reports.shellcheck]
+file = ".slop/reports/shellcheck.json"
+
+[baseline.reports.gitleaks]                                # its findings are never baselined
+file = ".slop/reports/gitleaks.sarif"
+format = "sarif"
+
+[policy]
+# Compared with the protected copy; any growth or edit needs the owner's signed approval.
+paths = ["cleanup.toml", ".slop/baseline", "log-contract.json", "ruff.toml", "tests/ruff.toml", "pyrightconfig.json", "pyproject.toml",
+  ".hadolint.yaml", "frontend/.oxlintrc.json", "frontend/slop-rules.mjs", "frontend/knip.json", "frontend/tsconfig.json"]   # and pnpm-workspace.yaml, .npmrc if present

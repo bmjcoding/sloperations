@@ -270,3 +270,68 @@ describe('policy comparison against a protected snapshot, with no .git', () => {
     assert.ok(!fs.existsSync(path.join(cand, '.git')) && !fs.existsSync(path.join(base, '.git')));
   });
 });
+
+describe('baseline files, shrink and report evidence', () => {
+  const snap = (dir) => { const s = path.join(path.dirname(dir), `${path.basename(dir)}-snap`); fs.cpSync(dir, s, { recursive: true }); return s; };
+  test('the slop-check.jsonl sentinel is required; removing a baseline file is weakening; nested or misnamed files are incomplete', () => {
+    const dir = fixture('py-repo'), base = snap(dir);
+    fs.rmSync(path.join(dir, '.slop/baseline/slop-check.jsonl'));
+    expectIncomplete(run(['check'], dir), 'slop-check.jsonl');
+    expectFinding(run(['policy', '--base-policy-dir', base], dir), 'policy/weakening', { message: 'removes a baseline file' });
+    const nested = fixture('py-repo');
+    write(nested, '.slop/baseline/old/ruff.jsonl', '');
+    expectIncomplete(run(['check'], nested), 'directly in');
+    const misnamed = fixture('ts-repo');
+    write(misnamed, '.slop/baseline/ruff.jsonl', read(misnamed, '.slop/baseline/slop-check.jsonl'));
+    expectIncomplete(run(['check'], misnamed), 'holds a slop-check row');
+  });
+
+  test('--shrink on an incomplete run writes nothing', () => {
+    const dir = fixture('ts-repo'), before = read(dir, '.slop/baseline/slop-check.jsonl');
+    edit(dir, 'server/telemetry.ts', '  // eslint-disable-next-line no-console -- the logger is the one module that writes stdout\n', '');
+    assert.equal(run(['check', '--shrink'], dir, { catalog: false }).status, 3);
+    assert.equal(read(dir, '.slop/baseline/slop-check.jsonl'), before);
+  });
+
+  test('a report finding in a file that is not in the tree, or past its end, is incomplete', () => {
+    for (const [file, line, message] of [['app/obsolete.py', 1, 'not in the tree'], ['app/mod.py', 999, 'past the end']]) {
+      const dir = fixture('py-repo');
+      fs.copyFileSync(path.join(REPORTS, 'mod.py.txt'), path.join(dir, 'app/mod.py'));
+      putReport(dir, 'ruff.json', JSON.stringify([{ code: 'E722', filename: `${fs.realpathSync(dir)}/${file}`, location: { row: line }, message: 'Do not use bare `except`' }]), 1);
+      append(dir, 'cleanup.toml', '\n[baseline.reports]\nruff = ".slop/reports/ruff.json"\n');
+      expectIncomplete(run(['check'], dir), message);
+    }
+  });
+
+  test('named SARIF reports keep their own baseline files; gitleaks findings are never baselined', () => {
+    const dir = fixture('py-repo');
+    const sarif = (rule, file, line) => JSON.stringify({ runs: [{ results: [{ ruleId: rule, level: 'error', message: { text: rule }, locations: [{ physicalLocation: { artifactLocation: { uri: file }, region: { startLine: line } } }] }] }] });
+    write(dir, 'Dockerfile', 'FROM python:3.14-slim\nRUN pip install requests\nUSER app\n');
+    putReport(dir, 'hadolint.sarif', sarif('DL3013', 'Dockerfile', 2), 1);
+    putReport(dir, 'gitleaks.sarif', sarif('github-pat', 'app/db.py', 1), 1);
+    append(dir, 'cleanup.toml', '\n[baseline.reports.hadolint]\nfile = ".slop/reports/hadolint.sarif"\nformat = "sarif"\n\n[baseline.reports.gitleaks]\nfile = ".slop/reports/gitleaks.sarif"\nformat = "sarif"\n');
+    const res = run(['check'], dir);
+    expectFinding(res, 'DL3013', { path: 'Dockerfile' });
+    expectFinding(res, 'github-pat', { path: 'app/db.py' });
+    assert.equal(run(['baseline', '--write'], dir).status, 0);
+    assert.equal(rows(dir, 'hadolint')[0].rule, 'DL3013');
+    assert.ok(!fs.existsSync(path.join(dir, '.slop/baseline/gitleaks.jsonl')));
+    const after = run(['check'], dir);
+    assert.equal(after.status, 1);
+    assert.deepEqual(after.records.map((f) => `${f.tool}:${f.rule}`), ['gitleaks:github-pat']);
+  });
+
+  test('policy reads pyproject lint tables with tomllib (indented tables too); an undeclared knip.ts is weakening', () => {
+    const dir = fixture('py-repo');
+    write(dir, 'pyproject.toml', read(dir, 'pyproject.toml') + '\n[tool.ruff]\n  [tool.ruff.lint]\n  select = ["F"]\n');
+    edit(dir, 'cleanup.toml', 'paths = ["cleanup.toml", ".slop/baseline", "log-contract.json"]', 'paths = ["cleanup.toml", ".slop/baseline", "log-contract.json", "pyproject.toml"]');
+    const base = snap(dir);
+    edit(dir, 'pyproject.toml', 'dependencies = ["alembic==1.20.1"', 'dependencies = ["alembic==1.20.2"');
+    assert.equal(run(['policy', '--base-policy-dir', base], dir).status, 0);
+    edit(dir, 'pyproject.toml', 'select = ["F"]', 'select = []');
+    expectFinding(run(['policy', '--base-policy-dir', base], dir), 'policy/weakening', { path: 'pyproject.toml' });
+    const ts = fixture('ts-repo'), tsBase = snap(ts);
+    write(ts, 'knip.ts', 'export default { ignore: ["**"] };\n');
+    expectFinding(run(['policy', '--base-policy-dir', tsBase], ts), 'policy/weakening', { path: 'knip.ts' });
+  });
+});

@@ -1,12 +1,14 @@
 ---
 name: slop-cleanup
-description: "Clean up agent-written debt across code, tests, comments, docs, schema and logs: frame, baseline, scan into a ledger, gate first, fix behavior-neutral batches, escalate, verify. Use for a repository-wide cleanup or a subsystem sweep."
+description: "Clean up agent-written debt across code, tests, comments, docs, schema, logs, package manifests and Dockerfiles: frame, baseline, scan into a ledger, gate first, fix behavior-neutral batches, escalate, verify. Use for a repository-wide cleanup or a subsystem sweep."
 ---
 
 # Slop cleanup
 
-One procedure for any stack, plus `scripts/slop-check`, the shared deterministic checker (Node 24+,
-pinned parsers, and the Python 3.9+ standard library for `.py` files). Composes, never copies:
+One procedure for any stack, plus `scripts/slop-check`, the shared deterministic checker (Node 24,
+pinned parsers, and the Python 3.14 standard library for `.py` files). For the repositories it cleans:
+Python with uv only, Node with pnpm (Bun only as the runtime), PostgreSQL; floors 3.14, 24 and 17,
+defaults 3.15, 26 and 19; every tool at its latest stable release, pinned. Composes, never copies:
 
 - `test-audit`: the whole test lane (authoring gate, junk patterns, retention bar, campaign ledger,
   `mutate` fault probes).
@@ -17,8 +19,9 @@ pinned parsers, and the Python 3.9+ standard library for `.py` files). Composes,
   fix them.
 
 References: [evidence](references/evidence.md) · [data model](references/data-model.md) ·
-[logging](references/logging.md) · [gates](references/gates.md) · [lead's brief](references/lead-brief.md).
-Templates: `templates/ts-node/` and `templates/python-node/` (copy into the repository, then own them).
+[logging](references/logging.md) · [gates](references/gates.md) · [lead's brief](references/lead-brief.md) ·
+[patterns that pass](references/patterns.md).
+Templates: `cleanup.toml`, `gate.sh`, and `python/`, `node/` and `docker/` (copy what the stacks need, then own them).
 
 **Set up once per machine:** run `<skill>/scripts/slop-check`. If it says its parsers are missing,
 run the exact `(cd … && npm ci)` command it prints; that needs the npm registry or a mirror of it.
@@ -33,10 +36,11 @@ Merges are the owner's.
 
 ## The eight phases
 
-1. **Frame.** Commit `cleanup.toml` from a template: stacks, source, test and doc roots (each must
-   exist), checks, production database dialect and migration heads, `require_physical_primary_key`
-   (default false), vendored payloads versus first-party vendor docs, external-repository citation
-   prefixes, escalation owner, merge and branch authority. Without it, `slop-check` returns incomplete.
+1. **Frame.** Commit `cleanup.toml` from the template: source, test and doc roots (each must exist),
+   checks, production database dialect and migration heads, the `[files]` rules for the repository's
+   package managers and Dockerfiles ([gates](references/gates.md#package-managers)), vendored payloads
+   versus first-party vendor docs, external-repository citation prefixes, escalation owner, merge and
+   branch authority. Without it, `slop-check` returns incomplete.
 2. **Map work in flight and pick the base.** List open PRs, touched files, branches, worktrees and
    running agents. If feature work is stacked for landing, the cleanup stacks on the top of that
    stack. Record the base commit and its `HEAD^{tree}`.
@@ -51,12 +55,17 @@ Merges are the owner's.
    before it becomes a ledger row (`docs/debt-log.md` for the run: kind, location, evidence,
    proposed action, risk, status). If feature work is still churning, mark rows `Queued` and stop
    here until a quiet point.
-5. **Gates first.** At the quiet point, commit the lint rules, `log-contract.json`, the
-   finding-fingerprinted baselines (`slop-check baseline --write`, inline suppressions included)
-   and the checks, before any cleanup edit. That gate commit is the protected snapshot for this run;
+5. **Gates first.** At the quiet point, commit the lint rules, `log-contract.json`, the lockfiles,
+   `gate.sh`, and the finding-fingerprinted baselines (`slop-check baseline --write`, inline
+   suppressions included), before any cleanup edit. That gate commit is the protected snapshot for this run;
    the owner approves its policy set as a whole. They guard this branch until they merge.
 6. **Fix in owner batches.** One commit per concern, one PR per lane or subsystem, behavior-neutral.
-   - Delegates run typecheck, lint and only the tests covering their batch, one heavy run at a time.
+   - Delegates run typecheck, lint and only the tests covering their batch, one heavy run at a time
+     ([runner rules](references/lead-brief.md#running-long-jobs)). After a fix, `slop-check check
+     --shrink` lowers the baseline rows it cleared in the same run.
+   - Install frozen from the branch's lockfiles (`uv sync --locked`, `pnpm install --frozen-lockfile`)
+     before every gate, so a merge that changed a lockfile never runs against an old install.
+   - A package-manager move (Poetry or pip to uv, npm or Yarn to pnpm) is an escalation, not a cleanup fix.
    - Consolidations: run a disposable equivalence check and quote its result in the commit message.
      Commit a permanent test only when no owner test covers the behavior, the test passes
      `test-audit`'s authoring gate, and a fault probe shows it fails when the production line breaks.
@@ -70,9 +79,10 @@ Merges are the owner's.
    and unconfirmed findings. Approved changes land as separate stacked PRs, never inside the
    behavior-neutral cleanup.
 8. **Verify, close out, sign off.**
-   - Regenerate every input first: rerun the lint tools into `.slop/reports/` (with their exit
-     status), and read the migrated database through `--catalog-command`. Then run `slop-check check`
-     once on the final tree.
+   - Gate the merged tree: merge the current target into the branch, then run `gate.sh` once (it
+     regenerates every report, migrates a disposable database, and runs `check` and `policy`). If the
+     target moves after the gate, merge again and rerun it. A branch far behind merges the target one
+     merge commit at a time, pushing each.
    - **A red required check blocks sign-off.** Record the diff as "blocked on open defect `<id>`"
      until it is fixed and green, or the owner signs a waiver. A ledger row never clears it.
    - Prove the baselines only shrank: `slop-check check` passes, and `slop-check policy
@@ -110,7 +120,7 @@ Merges are the owner's.
 - Waits that test time or absence itself, with a comment saying so.
 - Comments that state a live invariant, a dependency-boundary workaround or an operational hazard.
 - Expand-phase columns not yet read, ORM association tables, and columns behind `SELECT *`.
-- Paths that cite another repository; vendored payloads and generated output.
+- Paths that cite another repository; vendored payloads (a vendored checker included) and generated output.
 - Test-runner registration calls (`node:test` `test`/`describe`), bounded literal event names,
   and log fields a contract lists as arriving through a spread.
 
@@ -129,15 +139,10 @@ Merges are the owner's.
 ## slop-check
 
 ```sh
-S=<skill>/scripts/slop-check; R=<repository root>
-$S check --root $R --catalog-command "psql -X -At -v ON_ERROR_STOP=1 $DATABASE_URL"   # every required check
-$S check --root $R --only docs,comments            # a quick partial run: never a pass (exit 3 when clean)
-$S baseline --write --root $R                      # after an approved change; refuses --only
-$S policy --root $R --base-policy-dir <snapshot>   # no .git needed
-$S inventory --root $R --catalog-command "…"       # advisory column report
-$S catalog-query --root $R                         # the query --catalog-command receives on stdin
+<skill>/scripts/slop-check check --root . --catalog-command "psql -X -At -v ON_ERROR_STOP=1 $DATABASE_URL"
+<skill>/scripts/slop-check --help    # check (--only, --warnings, --shrink), baseline --write, policy, inventory, catalog-query
 ```
 
 Exit 0 pass, 1 blocking findings, 2 usage or config error, 3 incomplete (a missing or unusable input,
-a partial run, or an internal error). Output is sorted JSON lines. Rules, inputs and CI wiring are in
-[gates](references/gates.md).
+a partial run, or an internal error; the complete checks still print their findings). Output is sorted
+JSON lines. Rules, inputs and CI wiring are in [gates](references/gates.md).

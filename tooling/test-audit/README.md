@@ -6,12 +6,10 @@ against a throwaway git repository built in a temp dir; nothing touches this
 checkout. Standard library `unittest` only.
 
 ```sh
-# from the repo root; the tool runs under the same interpreter as the suite
-python3 -B -m unittest discover -s tooling/test-audit/tests -t tooling/test-audit/tests
-/usr/bin/python3 -B -m unittest discover -s tooling/test-audit/tests -t tooling/test-audit/tests   # oldest supported (3.9)
-
-# or both at once
+# from the repo root, on the default Python (3.15, else python3; the floor is 3.14);
+# the tool runs under the same interpreter as the suite
 sh tooling/test-audit/run-tests.sh
+TEST_AUDIT_PYTHON=python3.14 sh tooling/test-audit/run-tests.sh    # the floor
 
 # opt-in: real pnpm/Vitest, Vite+, npm/Jest, Yarn Berry PnP, bun, uv/pytest (+xdist),
 # ruff/mypy, knip/vulture installs (network, ~2-3 min); a missing toolchain skips its case

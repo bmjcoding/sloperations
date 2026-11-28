@@ -29,7 +29,6 @@ test('Tier 2 phrases are warnings, shown only with --warnings, and never fail', 
 for (const [id, sentence] of [
   ['previously ... now', 'The handler previously retried each call, and now it fails fast.'],
   ['[Neon 15] Previously ... Now across one sentence break', 'Previously, the server polled every second. Now it subscribes to notifications.'],
-  ['was renamed', 'The queue table was renamed when the worker split.'],
   ['it used to', 'It used to poll the queue every second.'],
   ['[Muse M7, Grok 4] a noun subject used to', 'The worker service used to poll the queue every second.'],
 ]) {
@@ -50,23 +49,23 @@ test('[Neon 15] present-tense passives and be-form "used to" stay out of Tier 1'
 
 test('docs/history blocks a version-history heading, but not inside an ADR or a heading that names something [Astra 17]', () => {
   const dir = fixture('ts-repo');
-  append(dir, 'README.md', '\n## Version history\n\nNothing yet.\n\n## History API\n\nReturns past events.\n');
+  append(dir, 'README.md', '\n## Version history\n\n### 1.2.0\n\nAdds the queue.\n\n## History API\n\nReturns past events.\n');
   append(dir, 'docs/adr/0001-ledger.md', '\n## History\n\nSee above.\n');
   const res = docs(dir);
   expectFinding(res, 'docs/history', { path: 'README.md', message: 'heading' });
-  assert.equal(res.records.filter((f) => f.rule === 'docs/history').length, 1, res.stdout);
+  assert.equal(res.records.filter((f) => f.rule === 'docs/history').length, 2, res.stdout); // "Version history" and its "1.2.0"
 });
 
 test('[Grok 1, Muse M5, Astra 5] a second narration in an allowed paragraph, or a swapped one, is new', () => {
   const dir = fixture('ts-repo');
-  append(dir, 'README.md', '\nThe queue table was renamed when the worker split.\n');
+  append(dir, 'README.md', '\nThe queue worker used to poll every second.\n');
   assert.equal(run(['baseline', '--write'], dir).status, 0);
   expectClean(run(['check'], dir));
-  edit(dir, 'README.md', 'The queue table was renamed when the worker split.', 'The queue table was renamed when the worker split. The status column was renamed in the catalog.');
+  edit(dir, 'README.md', 'The queue worker used to poll every second.', 'The queue worker used to poll every second. The status column used to hold free text.');
   const added = run(['check'], dir);
   assert.equal(added.status, 1);
   expectFinding(added, 'docs/history', { status: 'new' });
-  edit(dir, 'README.md', 'The queue table was renamed when the worker split. ', '');
+  edit(dir, 'README.md', 'The queue worker used to poll every second. ', '');
   const swapped = run(['check'], dir);
   expectFinding(swapped, 'docs/history', { status: 'new' });
   expectFinding(swapped, 'docs/history', { status: 'stale' });
@@ -88,7 +87,7 @@ test('docs/refs: a broken link, a source deletion, and the first-party vendor RE
 
 test('[Astra 17, Muse L2] an undefined reference link, a missing root-level file and a prose path fail', () => {
   const dir = fixture('ts-repo');
-  append(dir, 'AGENTS.md', '\nRead the [release steps][releasing], `CONTRIBUTING.md`, and server/no-such-file.ts first.\n');
+  append(dir, 'AGENTS.md', '\nRead the [release steps][releasing], `./CONTRIBUTING.md`, and server/no-such-file.ts first.\n');
   const res = docs(dir);
   expectFinding(res, 'docs/refs', { message: 'reference link [releasing] has no definition' });
   expectFinding(res, 'docs/refs', { message: 'CONTRIBUTING.md' });
@@ -162,11 +161,13 @@ test('[Neon 9] a marker in a multi-line comment reports its own line', () => {
   assert.equal(comments(dir).records.find((f) => f.rule === 'comments/markers').line, 3);
 });
 
-test('comments/history is a warning in code comments, never blocking', () => {
+test('"used to" in a code comment blocks; the passive "was removed" is not flagged at all', () => {
   const dir = fixture('ts-repo');
-  write(dir, 'shared/old.ts', '// The parser was rewritten in round 2.\nexport const y = 2;\n');
-  expectClean(comments(dir));
-  expectFinding(comments(dir, ['--warnings']), 'comments/history', { path: 'shared/old.ts' });
+  write(dir, 'shared/old.ts', '// The parser used to run twice. The row was removed by the sweep.\nexport const y = 2;\n');
+  const res = comments(dir, ['--warnings']);
+  assert.equal(res.status, 1, res.stdout);
+  expectFinding(res, 'comments/history', { path: 'shared/old.ts' });
+  assert.ok(!res.stdout.includes('was removed'), res.stdout);
 });
 
 test('comments/suppression: a new inline suppression fails until it is a baseline row', () => {
@@ -210,4 +211,35 @@ test('Python docstrings and comments go through the same rules', () => {
   const res = comments(dir);
   expectFinding(res, 'comments/refs', { path: 'app/db.py', message: 'app/accounts.py' });
   expectFinding(res, 'comments/markers', { path: 'app/db.py' });
+});
+
+test('a source file the parsers cannot read hides no docs finding; --only always reports the partial run', () => {
+  const dir = fixture('ts-repo');
+  write(dir, 'server/broken.ts', 'export const = ;\n');
+  append(dir, 'README.md', '\nThe worker used to poll the queue.\n');
+  const res = run(['check'], dir);
+  assert.equal(res.status, 3, res.stdout);
+  expectFinding(res, 'docs/history', { path: 'README.md' });
+  expectFinding(res, 'incomplete', { message: 'sources' });
+  const partial = docs(dir);
+  assert.equal(partial.status, 1);
+  expectFinding(partial, 'partial-run');
+});
+
+test('code-span paths resolve through their folders and the root only; links resolve with spaces and encoded characters', () => {
+  const dir = fixture('ts-repo');
+  write(dir, 'test/vendor/server/missing.ts', 'export {};\n');
+  append(dir, 'AGENTS.md', '\nSee `server/missing.ts`, [setup](<docs/Setup Guide.md>) and [start](docs/Quick%20Start.md).\n');
+  const res = docs(dir);
+  for (const p of ['server/missing.ts', 'Setup Guide.md', 'Quick Start.md']) expectFinding(res, 'docs/refs', { message: p });
+  write(dir, 'docs/Setup Guide.md', '# Setup\n');
+  write(dir, 'docs/Quick Start.md', '# Start\n');
+  const ok = docs(dir);
+  assert.ok(!hasFinding(ok, 'docs/refs', { message: 'Guide' }) && !hasFinding(ok, 'docs/refs', { message: 'Quick' }), ok.stdout);
+});
+
+test('a required check with no declared input is incomplete', () => {
+  const dir = fixture('ts-repo');
+  edit(dir, 'cleanup.toml', 'roots = ["README.md", "AGENTS.md", "docs", "vendor/README.md"]', 'roots = []');
+  expectIncomplete(run(['check'], dir), '[docs] roots is empty');
 });

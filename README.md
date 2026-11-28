@@ -31,14 +31,16 @@ copy those two together.
   tests. It bundles a CLI, `scripts/test-audit`, that works in TypeScript and
   Python repos with no setup.
 - [`skills/slop-cleanup`](skills/slop-cleanup/SKILL.md): clean up agent-written
-  debt across code, tests, comments, docs, schema and logs, in eight phases. It
-  bundles `scripts/slop-check`, a deterministic checker (docs and comments,
-  structured logs against `log-contract.json`, schema against a migrated
-  PostgreSQL catalog, and a finding-fingerprinted baseline with a policy
-  comparison), plus config templates for TypeScript with Node and for Python
-  with Node. It needs Node 24 or later, parsers pinned in its lockfile
-  (`(cd skills/slop-cleanup/scripts && npm ci)`, once per checkout), and
-  Python 3.9 or later for Python files. It composes `test-audit`,
+  debt across code, tests, comments, docs, schema, logs, package manifests and
+  Dockerfiles, in eight phases. It bundles `scripts/slop-check`, a deterministic
+  checker (docs and comments, structured logs against `log-contract.json`,
+  schema against a migrated PostgreSQL catalog, tree-shape rules for uv, pnpm
+  and Dockerfiles, and a finding-fingerprinted baseline with a policy
+  comparison), plus templates for Python (uv), Node (pnpm), Docker and a CI
+  gate script. It needs Node 24 or later (26 by default), parsers pinned in
+  its lockfile (`(cd skills/slop-cleanup/scripts && npm ci)`, once per
+  checkout), Python 3.14 or later (3.15 by default) for Python files, and
+  PostgreSQL 17 or later for the schema check. It composes `test-audit`,
   `codebase-design` and `domain-modeling`.
 - [`skills/diff-review`](skills/diff-review/SKILL.md): review a local diff or a
   pull request in separate standards, spec and correctness passes, keeping only
@@ -140,8 +142,8 @@ upstream commit that was reviewed.
 ## Development
 
 ```sh
-sh tooling/test-audit/run-tests.sh   # the CLI's tests, on every Python >= 3.9 found
-sh tooling/slop-check/run-tests.sh   # slop-check's tests: Node >= 24, every Python >= 3.9 found
+sh tooling/test-audit/run-tests.sh   # the CLI's tests, on the default Python (3.15; floor 3.14)
+sh tooling/slop-check/run-tests.sh   # slop-check's tests: Node >= 24, Python >= 3.14
 sh tooling/install/run-tests.sh      # install.sh against throwaway HOME directories
 sh tooling/prctl/run-tests.sh        # prctl and pr-wait against local fake hosts, on every Python >= 3.14 found
 ```

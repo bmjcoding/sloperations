@@ -1,0 +1,10 @@
+# The build context: no history, secrets, local installs or generated output.
+.git
+.env
+.env.*
+!.env.example
+node_modules
+.venv
+**/__pycache__
+dist
+.slop

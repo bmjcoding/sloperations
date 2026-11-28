@@ -1,4 +1,4 @@
-"""Alembic helper for slop-check (Python 3.9+).
+"""Alembic helper for slop-check (Python 3.14+).
 
 Reads the [schema] table of cleanup.toml as JSON on stdin and writes one JSON document.
 
@@ -12,10 +12,14 @@ imports target_metadata and model_packages, flags model modules the metadata doe
 runs configure_mappers(), and writes {tables, mappers, associations, findings}.
 """
 import ast
+import graphlib
 import itertools
 import json
 import os
 import sys
+
+if sys.version_info < (3, 14):  # before anything newer than the floor is imported
+    sys.exit("slop-check: needs Python >= 3.14 (this is %d.%d); set SLOP_CHECK_PYTHON" % sys.version_info[:2])
 
 
 def finding(rule, path, message, fp):
@@ -34,13 +38,14 @@ def read_revisions(versions, findings):
         if not name.endswith(".py"):
             continue
         rel = "%s/%s" % (versions.rstrip("/"), name)
-        with open(rel, encoding="utf-8") as fh:
+        with open(rel, encoding="utf-8-sig") as fh:
             tree = ast.parse(fh.read(), rel)
         vals = {}
         for stmt in tree.body:
             target = stmt.targets[0] if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 else getattr(stmt, "target", None)
-            if isinstance(target, ast.Name) and getattr(stmt, "value", None) is not None and target.id in ("revision", "down_revision", "branch_labels", "depends_on"):
-                vals[target.id] = ast.literal_eval(stmt.value)
+            value = getattr(stmt, "value", None)
+            if isinstance(target, ast.Name) and value is not None and target.id in ("revision", "down_revision", "branch_labels", "depends_on"):
+                vals[target.id] = ast.literal_eval(value)
         if "revision" not in vals:
             continue
         rid = vals["revision"]
@@ -74,11 +79,17 @@ def revision_graph(versions, expected, findings):
 
     for rid in sorted(revs):
         ancestry(rid, [])
+    if not any(f["rule"] == "schema/cycle" for f in findings):  # a cycle through depends_on, which ancestry does not follow
+        try:
+            graphlib.TopologicalSorter({rid: [d for d in r["down"] + r["deps"] if d in revs] for rid, r in revs.items()}).prepare()
+        except graphlib.CycleError as exc:
+            loop = exc.args[1]
+            findings.append(finding("cycle", revs[loop[0]]["path"], "revisions form a cycle through down_revision or depends_on (%s)" % " -> ".join(loop), "cycle:%s" % min(loop)))
     referenced = {d for r in revs.values() for d in r["down"]}
     heads = sorted(r for r in revs if r not in referenced)
     if isinstance(expected, list):
         names = [set([h]) | labels.get(h, set()) for h in heads]
-        fits = len(heads) == len(expected) and any(all(e in n for e, n in zip(p, names)) for p in itertools.permutations(expected))
+        fits = len(heads) == len(expected) and any(all(e in n for e, n in zip(p, names, strict=True)) for p in itertools.permutations(expected))
         if not fits:
             findings.append(finding("heads", versions, "heads are %s (labels %s); cleanup.toml expects %s" % (heads, [sorted(labels.get(h, ())) for h in heads], sorted(expected)), "heads"))
     elif len(heads) != int(expected):
@@ -93,8 +104,8 @@ def models(cfg, findings):
     sys.path.insert(0, os.getcwd())
     where = cfg["target_metadata"]
     try:
-        from sqlalchemy import inspect
-        from sqlalchemy.orm import configure_mappers
+        from sqlalchemy import inspect  # pyright: ignore[reportMissingImports]
+        from sqlalchemy.orm import configure_mappers  # pyright: ignore[reportMissingImports]
     except ModuleNotFoundError:
         sys.stderr.write("target_metadata is set but this Python cannot import sqlalchemy\n")
         sys.exit(3)
@@ -111,13 +122,16 @@ def models(cfg, findings):
         for table in sorted(set(metadata.tables) - loaded):
             findings.append(finding("unimported-model", where, "table %s is defined in a model module that %s does not import" % (table, where), table))
         configure_mappers()
-    except Exception as exc:  # the model failure is the finding; the revision graph still reports
+    except Exception as exc:  # noqa: BLE001 -- any failure while importing models is the finding; the revision graph still reports
         rule = "row-identity" if "primary key" in str(exc).lower() else "model-import"
         findings.append(finding(rule, where, "%s: %s" % (type(exc).__name__, exc), rule))
         return {}
     default = (cfg.get("schemas") or ["public"])[0]
-    qualify = lambda t: "%s.%s" % (t.schema or default, t.name)
-    out = {"tables": {qualify(t): {"columns": {c.name: {"nullable": bool(c.nullable)} for c in t.columns}} for t in metadata.sorted_tables}}
+
+    def qualify(t):
+        return "%s.%s" % (t.schema or default, t.name)
+
+    out: dict = {"tables": {qualify(t): {"columns": {c.name: {"nullable": bool(c.nullable)} for c in t.columns}} for t in metadata.sorted_tables}}
     import gc
 
     mapped, mappers = set(), []

@@ -1,6 +1,6 @@
 ---
 name: codebase-design
-description: Design deep modules and clean seams, enforce import rules, make concurrent or crash-safe state writes converge, or run a requested architecture review. Use when designing a module interface, placing a seam, untangling code that changes together, adding an import rule, or when the user explicitly asks for an architecture review.
+description: Design deep modules and clean seams, enforce import rules, make concurrent or crash-safe state writes converge, or run a requested architecture review. Use when designing a module interface, placing a seam, untangling code that changes together, adding an import rule, laying out a repository so agents find code with fewer file reads and tokens, or when the user explicitly asks for an architecture review.
 license: MIT. LICENSE has complete terms
 ---
 
@@ -94,6 +94,8 @@ instructions file the repository already uses; create neither for this step.
 
 - [references/deepening.md](references/deepening.md): read before deepening a cluster of modules.
   It classifies dependencies and says how each kind is tested across the seam.
+- [references/navigability.md](references/navigability.md): read when laying out packages, names
+  or agent instructions so agents find code with fewer file reads and tokens.
 - [references/design-it-twice.md](references/design-it-twice.md): read only when the user wants
   alternative interfaces for a module.
 - [references/architecture-review.md](references/architecture-review.md): run only when the user

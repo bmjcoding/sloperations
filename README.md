@@ -57,6 +57,12 @@ with `diff-review`, which provides `scripts/prctl`.
   before installing or importing it. Record what you checked, test suspected
   findings, and identify what you cannot verify. Optional scanners such as
   Semgrep and Gitleaks run offline, if installed, with local rules and data.
+- [`skills/doc-cards`](skills/doc-cards/SKILL.md). Render multi-card 2x PNG
+  decks from Markdown or HTML fragments using bundled Geist and Geist Mono
+  fonts, and export standalone HTML or SVG diagrams to transparent or
+  solid-background PNG and SVG files. The CLI scripts need Node 24 or later and
+  Playwright for image capture (`--html-only` compiles standalone HTML without
+  Playwright).
 
 ## Install and update
 
@@ -162,6 +168,7 @@ sh tooling/test-audit/run-tests.sh   # the CLI's tests, on the default Python (3
 sh tooling/slop-check/run-tests.sh   # slop-check's tests: Node >= 24, Python >= 3.14
 sh tooling/install/run-tests.sh      # install.sh against throwaway HOME directories
 sh tooling/prctl/run-tests.sh        # prctl and pr-wait against local fake hosts, on every Python >= 3.14 found
+sh tooling/doc-cards/run-tests.sh    # doc-cards parser, font assets, and CLI HTML compilation on Node >= 24
 ```
 
 The slop-check suite uses Docker or a local PostgreSQL installation to apply

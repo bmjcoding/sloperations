@@ -33,3 +33,5 @@ jobs:
         run: sh tooling/install/run-tests.sh
       - name: Test prctl and pr-wait
         run: sh tooling/prctl/run-tests.sh
+      - name: Test doc-cards
+        run: sh tooling/doc-cards/run-tests.sh

@@ -1,0 +1,367 @@
+/* doc-cards stylesheet: black, github-dark, and light themes */
+
+:root,
+[data-theme="black"] {
+  --bg: #000000;
+  --panel: #09090b;
+  --border: #18181b;
+  --border-top: #27272a;
+  --row-border: #161619;
+  --ink: #fafafa;
+  --ink-body: #d4d4d8;
+  --ink-muted: #a1a1aa;
+  --ink-subtle: #71717a;
+  --code-ink: #e4e4e7;
+  --code-bg: #141417;
+  --pre-bg: #050507;
+}
+
+[data-theme="github-dark"] {
+  --bg: #0d1117;
+  --panel: #131922;
+  --border: #212832;
+  --border-top: #303a47;
+  --row-border: #1c232d;
+  --ink: #f0f6fc;
+  --ink-body: #c9d1d9;
+  --ink-muted: #8b949e;
+  --ink-subtle: #6e7681;
+  --code-ink: #e6edf3;
+  --code-bg: #1b2330;
+  --pre-bg: #0a0e14;
+}
+
+[data-theme="light"] {
+  --bg: #fafafa;
+  --panel: #ffffff;
+  --border: #e4e4e7;
+  --border-top: #e4e4e7;
+  --row-border: #f0f0f2;
+  --ink: #09090b;
+  --ink-body: #27272a;
+  --ink-muted: #52525b;
+  --ink-subtle: #71717a;
+  --code-ink: #18181b;
+  --code-bg: #f4f4f5;
+  --pre-bg: #f4f4f5;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink-body);
+  font-family: "Geist", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.card {
+  width: var(--card-width, 1080px);
+  background: var(--bg);
+  padding: 52px 56px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-family: "Geist Mono", monospace;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-subtle);
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.eyebrow .tag {
+  color: var(--ink-muted);
+  text-align: right;
+}
+
+h1 {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+h1 code {
+  font-family: "Geist Mono", monospace;
+  font-variant-ligatures: none;
+  font-size: 29px;
+  font-weight: 500;
+  color: var(--ink);
+  background: none;
+  padding: 0;
+}
+
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  font-size: 14px;
+  color: var(--ink-muted);
+  margin-top: -12px;
+}
+
+.meta-row strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+h2 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  margin-bottom: 14px;
+}
+
+h3 {
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin-top: 16px;
+  margin-bottom: 8px;
+}
+
+p {
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--ink-body);
+}
+
+p + p,
+p + ul,
+p + ol,
+p + table,
+p + pre {
+  margin-top: 14px;
+}
+
+strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+em {
+  font-style: italic;
+}
+
+a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--ink-subtle);
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-top-color: var(--border-top);
+  border-radius: 12px;
+  padding: 24px 28px;
+}
+
+.panel.panel-table {
+  padding: 20px 24px;
+}
+
+.panel > :last-child {
+  margin-bottom: 0;
+}
+
+.list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.58;
+  color: var(--ink-body);
+}
+
+.list li .num {
+  font-family: "Geist Mono", monospace;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-subtle);
+  padding-top: 2px;
+}
+
+.bullets {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bullets li {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.58;
+  color: var(--ink-body);
+}
+
+.bullets li .dot {
+  color: var(--ink-subtle);
+  font-family: "Geist Mono", monospace;
+}
+
+code {
+  font-family: "Geist Mono", monospace;
+  font-variant-ligatures: none;
+  font-size: 13.5px;
+  color: var(--code-ink);
+  background: var(--code-bg);
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+pre {
+  background: var(--pre-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 18px;
+  overflow: hidden;
+  font-family: "Geist Mono", monospace;
+  font-variant-ligatures: none;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--code-ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  white-space: inherit;
+  font-size: inherit;
+}
+
+.note {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-top-color: var(--border-top);
+  border-radius: 10px;
+  padding: 16px 20px;
+}
+
+.note p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.8px;
+  line-height: 1.5;
+}
+
+thead th {
+  text-align: left;
+  font-family: "Geist Mono", monospace;
+  font-size: 11.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-subtle);
+  padding: 0 14px 12px 0;
+  border-bottom: 1px solid var(--border-top);
+  white-space: nowrap;
+}
+
+tbody td {
+  vertical-align: top;
+  padding: 12px 14px 12px 0;
+  border-bottom: 1px solid var(--row-border);
+  color: var(--ink-body);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+tbody td:last-child,
+thead th:last-child {
+  padding-right: 0;
+}
+
+td.date,
+td.col-key {
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--ink);
+  width: 156px;
+}
+
+td.ref,
+td.col-ref {
+  width: 196px;
+  color: var(--ink-muted);
+  font-size: 12.8px;
+}
+
+td.ref code,
+td.col-ref code {
+  font-size: 12.2px;
+  display: inline-block;
+  margin-bottom: 3px;
+}
+
+td.ref .sub,
+td.col-ref .sub {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-subtle);
+  margin-top: 2px;
+}
+
+td.desc strong,
+td.col-desc strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-family: "Geist Mono", monospace;
+  font-size: 12px;
+  color: var(--ink-subtle);
+}

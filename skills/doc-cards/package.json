@@ -1,0 +1,13 @@
+{
+  "name": "doc-cards",
+  "private": true,
+  "type": "module",
+  "description": "Render multi-card PNG decks from Markdown or HTML fragments and export standalone HTML or SVG diagrams.",
+  "scripts": {
+    "cards": "node scripts/render-cards.mjs",
+    "diagram": "node scripts/render-diagram.mjs"
+  },
+  "optionalDependencies": {
+    "playwright": "^1.63.0"
+  }
+}
